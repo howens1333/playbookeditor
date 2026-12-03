@@ -1422,12 +1422,24 @@ function pageInsertionIndex(pageNumber){
  const page=pages[i];if(!page)return guide.blocks.length;
  const first=page.querySelector('.paperbody>.block[data-id]');
  if(first){const at=guide.blocks.findIndex(b=>b.id===first.dataset.id);if(at>=0)return at}
+ const previous=pages[i-1]?.querySelector('.paperbody>.block[data-id]:last-of-type');
+ if(previous){
+  const at=guide.blocks.findIndex(b=>b.id===previous.dataset.id);
+  if(at>=0){
+   let pageNo=i;
+   for(let j=at+1;j<guide.blocks.length;j++){
+    if(guide.blocks[j].type==='pagebreak'){
+     pageNo++;
+     if(pageNo===i+1)return j+1;
+    }
+    if(guide.blocks[j].type!=='pagebreak'&&pageNo>=i+1)return j;
+   }
+  }
+ }
  for(let n=i+1;n<pages.length;n++){
   const next=pages[n].querySelector('.paperbody>.block[data-id]');
   if(next){const at=guide.blocks.findIndex(b=>b.id===next.dataset.id);if(at>=0)return at}
  }
- const previous=page.querySelector('.paperbody>.block[data-id]:last-of-type');
- if(previous){const at=guide.blocks.findIndex(b=>b.id===previous.dataset.id);if(at>=0)return at+1}
  return guide.blocks.length;
 }
 function addBlock(type,placement=null){const cueGuide=type==='cueGuide';if(cueGuide)type='table';const defaults={setup:{tools:'',summary:'',duration:''},image:{text:'',note:'',side:'right',ratio:'50',cropRatio:'landscape',cropX:50,cropY:50},text:{text:''},paragraph:{text:'Add your text here.',textHtml:'<p>Add your text here.</p>'},checkpoint:{text:''},troubleshooting:{title:'Problem',text:''},checklist:{title:'CHECKLIST',text:'',columns:'1',checkedItems:[]},heading:{title:'New section'},note:{title:'NOTE',text:'',level:'info'},whatif:{title:'Scenario',text:''},photo:{caption:''},decision:{title:'DECISION',question:'Is everything working?',yes:'Continue to the next step.',no:'Check connections and troubleshoot.'},signal:{title:'SIGNAL FLOW',graph:'Apple TV | Mac Mini\nHDMI Splitter\nSound Mixer | Projector',caption:''},procedure:{title:'PROCEDURE',items:'Open the application\nChoose the correct file\nVerify the settings'},expected:{title:'EXPECTED RESULT',text:'Confirm the equipment is working as intended.'},table:{title:'',hideTableTitle:true,preset:'blank',columns:['','',''],rows:[['','',''],['','','']]},timeline:{title:'',layout:'vertical',events:[]},newsletter:{title:'Automation Project • October 2026',edition:new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}),intro:'• New recording workflow\n• Updated lighting startup\n• Automated computer startup',projects:[{title:'Recording workflow',summary:'• Describe what was implemented\n• Explain how it works'}]},layout:{columns:'2',gap:16,cells:[{title:'',text:'',blocks:[]},{title:'',text:'',blocks:[]}]},spacer:{height:32},divider:{spacing:16,lineStyle:'solid',lineColor:'subtle'},card:{title:'Card heading',text:'Add text here'}};const b={id:uid(),type,...(cueGuide?{title:'CUE GUIDE',preset:'cueGuide',columns:[...TABLE_PRESETS.cueGuide.columns],rows:TABLE_PRESETS.cueGuide.rows.map(row=>[...row]),containerStyle:'plain'}:defaults[type])};update(()=>{const target=placement&&findBlock(placement.layoutId)?.cells?.[placement.cellIndex];if(target&&type!=='layout'&&type!=='pagebreak'){target.blocks=target.blocks||[];if(!target.blocks.length){if(target.title==='Heading')target.title='';if(target.text==='Add content here')target.text=''}target.blocks.push(b)}else{const selectedNode=selected?document.querySelector('.block[data-id="'+selected+'"]'):null;const selectedPage=selectedNode?.closest('.paper');const targetPage=selectedPage?Number(selectedPage.dataset.page):activePageNumber;const idx=selectedNode?guide.blocks.findIndex(x=>x.id===selected)+1:pageInsertionIndex(targetPage);guide.blocks.splice(idx<0?guide.blocks.length:idx,0,b)}selected=b.id},true);document.querySelector(`.block[data-id="${b.id}"]`)?.scrollIntoView({behavior:'smooth',block:'center'})}
