@@ -986,7 +986,7 @@ function insertListSoftReturn(e,editor){
  decision:[['h4','title'],['.decision-question','question'],['.decision-option.yes .rich-output','yes'],['.decision-option.no .rich-output','no']],
  photo:[['.labeltiny','caption']],troubleshooting:[],whatif:[],
  signal:[['.signal-caption','caption'],['h4','title']],procedure:[['h4','title']],
- newsletter:[['.newsletter-edition','edition'],['.newsletter-intro','intro']],card:[['.content-card-title','title'],['.content-card-body .rich-output','text']],timeline:[['h4','title']],table:[['h4','title']]
+ checklist:[['.checklist-title .rich-output','title']],newsletter:[['.newsletter-edition','edition'],['.newsletter-intro','intro']],card:[['.content-card-title','title'],['.content-card-body .rich-output','text']],timeline:[['h4','title']],table:[['h4','title']]
  };
  function attach(node,owner,key,rich=false){
   if(!node||node.isContentEditable)return;
@@ -1009,6 +1009,24 @@ function insertListSoftReturn(e,editor){
   if(['troubleshooting','whatif'].includes(b.type)){
    if(!Array.isArray(b.entries))b.entries=issueEntries(b);
    el.querySelectorAll('.issue-entry').forEach((row,i)=>{const entry=b.entries[i];if(!entry)return;attach(row.querySelector('.troublehead'),entry,'title');attach(row.querySelector('.rich-output,.issue-entry p'),entry,'text',true)});
+  }
+  if(b.type==='checklist'){
+   const syncChecklist=()=>{
+    const parts=[];
+    el.querySelectorAll('.checksection,.checkrow').forEach(row=>{
+     if(row.classList.contains('checksection'))parts.push('<h3>'+row.innerHTML+'</h3>');
+     else {const content=row.querySelector('span:not(.checkmark)');if(content)parts.push('<p>'+content.innerHTML+'</p>');}
+    });
+    b.textHtml=parts.join('');b.text=el.querySelector('.checks')?.innerText||'';
+   };
+   el.querySelectorAll('.checkrow > span:not(.checkmark),.checksection').forEach((node,i)=>{
+    node.contentEditable='true';node.spellcheck=true;node.style.cursor='text';
+    node.setAttribute('role','textbox');node.setAttribute('aria-label',node.classList.contains('checksection')?'Edit checklist section':'Edit checklist item');
+    node.addEventListener('click',e=>{e.stopPropagation();if(document.activeElement!==node)node.focus()});
+    node.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')node.blur();if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();node.blur();}});
+    node.addEventListener('input',syncChecklist);
+    node.addEventListener('blur',()=>{syncChecklist();debouncePages();});
+   });
   }
   if(b.type==='procedure'){
    el.querySelectorAll('.procedure-steps li').forEach((li,i)=>{
