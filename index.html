@@ -1365,7 +1365,7 @@ function debouncePages(){
  layoutTimer=setTimeout(run,420);
 }
 function deselectBlock(){if(view!=='editor'||!guide)return;selected=null;document.querySelectorAll('.block.active').forEach(el=>el.classList.remove('active'));renderInspector();renderOutline()}
-function duplicateSelected(){const list=findBlockList(selected);if(!list)return;const i=list.findIndex(x=>x.id===selected);if(i<0)return;const copy={...clone(list[i]),id:uid()};update(()=>{list.splice(i+1,0,copy);selected=copy.id},true);toast('Module duplicated')}
+function duplicateSelected(){const list=findBlockList(selected);if(!list)return;const i=list.findIndex(x=>x.id===selected);if(i<0)return;const copy=clone(list[i]);const refreshIds=block=>{block.id=uid();(block.cells||[]).forEach(cell=>(cell.blocks||[]).forEach(refreshIds))};refreshIds(copy);update(()=>{list.splice(i+1,0,copy);selected=copy.id},true);toast('Module duplicated')}
 function deleteSelected(){if(!selected)return;const list=findBlockList(selected);if(!list)return;update(()=>{list.splice(list.findIndex(b=>b.id===selected),1);selected=null},true)}
 function shift(dir){const list=findBlockList(selected);if(!list)return;const i=list.findIndex(x=>x.id===selected),j=i+dir;if(j<0||j>=list.length)return;update(()=>{[list[i],list[j]]=[list[j],list[i]]})}
 // Downsample raster photos only for the print snapshot; saved originals remain untouched.
