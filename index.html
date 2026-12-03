@@ -1032,7 +1032,7 @@ function insertListSoftReturn(e,editor){
     const entry=b.events?.[i];if(!entry)return;
     attach(event.querySelector('.timeline-time'),entry,'time');
     attach(event.querySelector('.timeline-label'),entry,'title');
-    attach(event.querySelector('.timeline-description .rich-output'),entry,'details',true);
+    attach(event.querySelector('.timeline-description .rich-output, .timeline-description p'),entry,'details',true);
    });
   }
  });
