@@ -647,6 +647,26 @@ html,body,.studio-canvas,#papers{overflow-anchor:none}
 }
 
 
+
+/* Column modules: keep their selection control inside the column and easy to hit. */
+#papers .layout-nested>.block{padding-right:42px!important}
+#papers .layout-nested>.block>.module-select-handle{
+ left:auto!important;right:5px!important;top:5px!important;
+ width:32px!important;height:32px!important;border-radius:7px!important;
+ opacity:1!important;pointer-events:auto!important;
+ background:#eef6fa!important;border-color:#a9c9d7!important;
+ color:#176b8c!important;font-size:19px!important;
+}
+#papers .layout-nested>.block>.module-select-handle:hover{
+ background:#dceef6!important;border-color:#6faac3!important;
+}
+@media(max-width:920px){
+ #papers .layout-nested>.block>.module-select-handle{left:auto!important;right:5px!important;top:5px!important}
+}
+@media print{
+ #papers .layout-nested>.block{padding-right:0!important}
+ #papers .layout-nested>.block>.module-select-handle{display:none!important}
+}
 </style></head><body>
 <div id="app"></div><div class="toast" id="toast"></div>
 <script>
@@ -1660,24 +1680,3 @@ window.addEventListener('beforeunload' ,()=>{if(guide&&view==='editor')save(guid
 (async()=>{try{await openDB();guides=await allGuides();if(!guides.length){const g=newGuide('Recording & Uploading a Service',true);await save(g);guides=[g]}}catch(e){document.body.innerHTML='<main style="padding:40px">Browser storage is unavailable. Please use a normal Safari window rather than private mode.</main>';return}renderHome()})();
 })();
 </script></body></html>
-
-
-/* Column modules: keep their selection control inside the column and easy to hit. */
-#papers .layout-nested>.block{padding-right:42px!important}
-#papers .layout-nested>.block>.module-select-handle{
- left:auto!important;right:5px!important;top:5px!important;
- width:32px!important;height:32px!important;border-radius:7px!important;
- opacity:1!important;pointer-events:auto!important;
- background:#eef6fa!important;border-color:#a9c9d7!important;
- color:#176b8c!important;font-size:19px!important;
-}
-#papers .layout-nested>.block>.module-select-handle:hover{
- background:#dceef6!important;border-color:#6faac3!important;
-}
-@media(max-width:920px){
- #papers .layout-nested>.block>.module-select-handle{left:auto!important;right:5px!important;top:5px!important}
-}
-@media print{
- #papers .layout-nested>.block{padding-right:0!important}
- #papers .layout-nested>.block>.module-select-handle{display:none!important}
-}
