@@ -1660,8 +1660,3 @@ window.addEventListener('beforeunload' ,()=>{if(guide&&view==='editor')save(guid
 (async()=>{try{await openDB();guides=await allGuides();if(!guides.length){const g=newGuide('Recording & Uploading a Service',true);await save(g);guides=[g]}}catch(e){document.body.innerHTML='<main style="padding:40px">Browser storage is unavailable. Please use a normal Safari window rather than private mode.</main>';return}renderHome()})();
 })();
 </script></body></html>
-
-
-/* Keep the module drag handle visible outside callout modules. */
-.block.note-block,
-.block:has(>.expected-result){overflow:visible!important}
