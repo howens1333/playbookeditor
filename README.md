@@ -12,6 +12,7 @@ Open `index.html` in a browser, or publish the repository through GitHub Pages. 
 - Text and image editing
 - Browser-local storage (IndexedDB)
 - JSON guide backup/export and import
+- Canva PDF import with native text, headings, steps, checklists, page order, and embedded image extraction
 - Print / Save as PDF through the browser
 - Per-module final-page placement with compact spacing when needed
 
