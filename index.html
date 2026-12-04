@@ -1631,7 +1631,7 @@ async function importPdf(e){
    }
    return sections.filter(s=>s.lines.length);
   };
-  const makeChecklist=section=>make('checklist',{title:section.title,text:section.lines.join('\n'),columns:'1',checkedItems:[]});
+  const makeChecklist=section=>make('paragraph',{textHtml:'<h3>'+esc(section.title)+'</h3><ul class="task-list">'+section.lines.filter(x=>x.trim()).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>',text:section.title+'\n'+section.lines.join('\n')});
   const makeParagraph=section=>make('paragraph',{textHtml:section.lines.map(x=>'<p>'+esc(x)+'</p>').join(''),text:section.lines.join('\n')});
   let version='';
   for(let n=1;n<=Math.min(pdf.numPages,150);n++){
@@ -1656,13 +1656,13 @@ async function importPdf(e){
     const used=new Set([audio,video,lighting,recording].filter(Boolean));
     [...left,...right].filter(s=>!used.has(s)).forEach(s=>pageBlocks.push(makeChecklist(s)));
    }else{
-    if(titleRow)pageBlocks.push(make('heading',{title:titleRow}));
+    if(titleRow)pageBlocks.push(make('heading',{title:titleRow,containerStyle:'plain'}));
     const left=sectionData(rows,'left'),right=sectionData(rows,'right');
     const sections=[...left,...right];
     const seen=new Set();
     sections.forEach(s=>{
      const key=s.title+'|'+s.lines.join('|');if(seen.has(key))return;seen.add(key);
-     pageBlocks.push(make('heading',{title:s.title}));
+     pageBlocks.push(make('heading',{title:s.title,containerStyle:'plain'}));
      pageBlocks.push(makeParagraph(s));
     });
     // Preserve any readable text not inside a recognized section.
