@@ -1571,124 +1571,92 @@ function pdfBulletHtml(rows){
 async function importPdf(e){
  const file=e.target.files?.[0];if(!file)return;
  try{
-  toast('Reading Canva PDF…');
+  toast('Reconstructing document layout…');
   if(!window.pdfjsLib)await new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';sc.onload=resolve;sc.onerror=()=>reject(new Error('Could not load the PDF reader. Check your internet connection.'));document.head.appendChild(sc)});
   const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   const pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise;
   if(!pdf.numPages)throw Error('This PDF has no pages');
   const metadata=await pdf.getMetadata().catch(()=>null);
-  const suggestedTitle=(metadata?.info?.Title||file.name.replace(/\.pdf$/i,'')||'Imported Canva Guide').trim();
+  const suggestedTitle=(metadata?.info?.Title||file.name.replace(/\.pdf$/i,'').replace(/[_-]+/g,' ')||'Imported Canva Guide').trim();
   const g=newGuide(suggestedTitle);
-  let shots=0,bulletCount=0,stepCount=0,sourcePages=0,versionLine='';
-  const headerPattern=/^(AUDIO|VIDEO|LIGHTING|RECORDING|REQUIRED EQUIPMENT|REQUIRED TOOLS|SETUP SUMMARY|CHECKPOINT|TROUBLESHOOTING|WHAT IF(?:\.\.\.)?|INFORMATION|SIGNAL FLOW|POINT SLIDES|SCRIPTURE SLIDES|IMAGE SLIDES|POINT SLIDE|SCRIPTURE|IMAGE SLIDES)$/i;
-  const cleanLine=s=>String(s||'').replace(/\s+/g,' ').trim();
-  const make=(type,props={})=>({id:uid(),type,...props});
-  const setText=(b,lines)=>{b.text=lines.join('\n').trim();b.textHtml=pdfBulletHtml(lines.map(s=>({s})))};
-  for(let p=1;p<=Math.min(pdf.numPages,150);p++){
-   const page=await pdf.getPage(p),tc=await page.getTextContent();
-   const items=tc.items.filter(x=>x.str&&x.str.trim()).map(x=>({s:cleanLine(x.str),x:x.transform[4],y:x.transform[5],size:Math.hypot(x.transform[0]||0,x.transform[1]||0)||12}));
-   items.sort((a,b)=>b.y-a.y||a.x-b.x);
+  const make=(type,props={})=>({id:uid(),type,...props,containerStyle:props.containerStyle||'card'});
+  const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
+  const header=/^(AUDIO|VIDEO|LIGHTING|RECORDING|REQUIRED EQUIPMENT|REQUIRED TOOLS|SETUP SUMMARY|CHECKPOINT|TROUBLESHOOTING)$/i;
+  const readPage=async n=>{
+   const page=await pdf.getPage(n),content=await page.getTextContent(),width=page.view[2]-page.view[0],height=page.view[3]-page.view[1];
+   const raw=content.items.filter(x=>x.str&&x.str.trim()).map(x=>({text:clean(x.str),x:x.transform[4]-page.view[0],y:x.transform[5]-page.view[1],size:Math.hypot(x.transform[0]||0,x.transform[1]||0)||12})).filter(x=>x.text);
+   raw.sort((a,b)=>b.y-a.y||a.x-b.x);
    const rows=[];
-   for(const t of items){
-    const prev=rows[rows.length-1];
-    if(prev&&Math.abs(prev.y-t.y)<3.5&&t.x>=prev.x){prev.s=cleanLine(prev.s+' '+t.s);prev.xMin=Math.min(prev.xMin,t.x);prev.size=Math.max(prev.size,t.size)}
-    else rows.push({...t,xMin:t.x});
+   for(const item of raw){
+    let row=rows.find(r=>Math.abs(r.y-item.y)<3.4&&Math.abs(r.x-item.x)<Math.max(150,width*.3));
+    if(!row){row={y:item.y,items:[]};rows.push(row)}
+    row.items.push(item);row.y=(row.y*(row.items.length-1)+item.y)/row.items.length;
    }
-   const usable=rows.filter(r=>r.s&&!/^Page\s+\d+\s*(of\s+\d+)?$/i.test(r.s));
-   if(!usable.length)continue;
-   const pageBlocks=[],textAnchors=[];
-   if(g.blocks.length)g.blocks.push(make('pagebreak',{blankPageBefore:true}));
-   sourcePages++;
-   let current=null,checkItems=[],checkTitle='CHECKLIST',pendingKind='';
-   const flushChecks=()=>{if(!checkItems.length)return;const b=make('checklist',{title:checkTitle,text:checkItems.join('\n'),columns:'1',checkedItems:[]});pageBlocks.push(b);bulletCount+=checkItems.length;checkItems=[];checkTitle='CHECKLIST'};
-   const flushText=()=>{if(!current)return;if(current.text?.trim()){current.text=current.text.trim();current.textHtml=pdfBulletHtml(current.text.split('\n').map(s=>({s})))}else{const i=pageBlocks.indexOf(current);if(i>=0)pageBlocks.splice(i,1)}current=null};
-   const addText=(line,title='')=>{
-    if(!current||title){flushText();current=make('text',{title,text:'',textHtml:'',side:'right',ratio:'50'});pageBlocks.push(current);textAnchors.push({block:current,y:0})}
-    current.text+=(current.text?'\n':'')+line;
-    return current;
-   };
-   const medianSize=[...usable].map(r=>r.size).sort((a,b)=>a-b)[Math.floor(usable.length/2)]||12;
-   let firstContent=true;
-   for(const row of usable){
-    const str=cleanLine(row.s);
-    if(!str)continue;
-    if(/^Version\s+[\d.]+\s*[|·-]/i.test(str)){if(!versionLine)versionLine=str;continue}
-    if(/^Page\s+\d+\s*(of\s+\d+)?$/i.test(str))continue;
-    const isStep=/^STEP\s+(\d+)\b[:.\-]?\s*(.*)$/i.exec(str);
-    const isHeader=headerPattern.test(str);
-    const isBullet=/^[•●▪◦‣]\s*/.test(str)||/^[-–]\s+/.test(str);
-    const isTopTitle=firstContent&&row.y>page.view[3]*.82&&row.size>=Math.max(15,medianSize*1.22)&&str.length<110;
-    const isLargeHeading=row.size>=Math.max(16,medianSize*1.42)&&str.length<115&&!isStep&&!isHeader;
-    if(isTopTitle){
-     flushChecks();flushText();
-     if(p===1&&g.title===suggestedTitle&&str.length<85&&!/^(WEEKLY|STEP|REQUIRED|SETUP|CHECKPOINT)/i.test(str))g.title=str;
-     pageBlocks.push(make('heading',{title:str}));
-     firstContent=false;continue;
-    }
-    firstContent=false;
-    if(isStep){
-     flushChecks();flushText();
-     const label='STEP '+isStep[1];
-     current=make('text',{title:label,text:'',textHtml:'',side:'right',ratio:'50'});
-     pageBlocks.push(current);textAnchors.push({block:current,y:row.y});stepCount++;
-     if(isStep[2])current.text=isStep[2];
-     continue;
-    }
-    if(isHeader){
-     flushChecks();flushText();
-     if(/^CHECKPOINT$/i.test(str)){pendingKind='checkpoint';pageBlocks.push(make('heading',{title:'CHECKPOINT'}));continue}
-     if(/^TROUBLESHOOTING$/i.test(str)){pendingKind='troubleshooting';pageBlocks.push(make('heading',{title:'TROUBLESHOOTING'}));continue}
-     if(/^SETUP SUMMARY$/i.test(str)){pendingKind='setup';pageBlocks.push(make('heading',{title:'SETUP SUMMARY'}));continue}
-     pageBlocks.push(make('heading',{title:str}));pendingKind='';continue;
-    }
-    if(isLargeHeading){
-     flushChecks();flushText();pageBlocks.push(make('heading',{title:str}));continue;
-    }
-    if(isBullet){
-     flushText();
-     const item=str.replace(/^[•●▪◦‣\-–]\s*/,'').trim();
-     if(item)checkItems.push(item);
-     continue;
-    }
-    if(pendingKind==='checkpoint'){
-     flushChecks();flushText();pageBlocks.push(make('checkpoint',{text:str,textHtml:'<p>'+esc(str)+'</p>'}));pendingKind='';continue;
-    }
-    if(pendingKind==='troubleshooting'){
-     flushChecks();flushText();pageBlocks.push(make('troubleshooting',{title:str,text:'',entries:[{title:str,text:''}]}));pendingKind='';continue;
-    }
-    if(pendingKind==='setup'){
-     flushChecks();flushText();pageBlocks.push(make('setup',{tools:'',summary:str,duration:''}));pendingKind='';continue;
-    }
-    flushChecks();
-    if(!current){current=make('text',{title:'',text:'',textHtml:'',side:'right',ratio:'50'});pageBlocks.push(current);textAnchors.push({block:current,y:row.y})}
-    current.text+=(current.text?'\n':'')+str;
+   return {page,width,height,rows:rows.sort((a,b)=>b.y-a.y).map(r=>{
+    r.items.sort((a,b)=>a.x-b.x);
+    const left=[],right=[];
+    r.items.forEach(x=>(x.x>width*.48?right:left).push(x));
+    return {y:r.y,left:clean(left.map(x=>x.text).join(' ')),right:clean(right.map(x=>x.text).join(' ')),size:Math.max(...r.items.map(x=>x.size))};
+   })};
+  };
+  const sectionData=(rows,side='left')=>{
+   const sections=[];let active=null;
+   for(const row of rows){
+    let value=row[side];if(!value)continue;
+    if(/^Version\s+[\d.]+\s*[|·-]/i.test(value)||/^Page\s+\d+\s*(of\s+\d+)?$/i.test(value))continue;
+    if(header.test(value)){active={title:value.toUpperCase(),lines:[]};sections.push(active);continue}
+    if(/^Weekly Startup (Checklist|Sequence)$/i.test(value))continue;
+    if(active)active.lines.push(value);
    }
-   flushChecks();flushText();
-   // Extract embedded PDF images and attach each to the nearest relevant instruction.
-   const ops=await page.getOperatorList(),regions=pdfImageRegions(page,ops).sort((a,b)=>a.y-b.y);
-   if(regions.length){
-    const scale=1.6,viewport=page.getViewport({scale}),canvas=document.createElement('canvas');
-    canvas.width=Math.round(viewport.width);canvas.height=Math.round(viewport.height);
-    await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
-    for(const rect of regions){
-     const sx=Math.max(0,Math.floor(rect.x*scale)),sy=Math.max(0,Math.floor(rect.y*scale)),sw=Math.min(canvas.width-sx,Math.ceil(rect.w*scale)),sh=Math.min(canvas.height-sy,Math.ceil(rect.h*scale));
-     if(sw<70||sh<40)continue;
-     const crop=document.createElement('canvas');crop.width=sw;crop.height=sh;
-     crop.getContext('2d').drawImage(canvas,sx,sy,sw,sh,0,0,sw,sh);
-     const image=crop.toDataURL('image/jpeg',.84),pdfMid=page.view[3]-(rect.y+rect.h/2);
-     let match=null,distance=Infinity;
-     for(const anchor of textAnchors){const delta=Math.abs(anchor.y-pdfMid);if(delta<distance){match=anchor.block;distance=delta}}
-     if(match&&distance<150&&!match.image){match.type='image';match.image=image;match.side='right';match.ratio='50';shots++}
-     else{pageBlocks.push(make('photo',{image,caption:'Imported image from page '+p}));shots++}
+   return sections.filter(s=>s.lines.length);
+  };
+  const makeChecklist=section=>make('checklist',{title:section.title,text:section.lines.join('\n'),columns:'1',checkedItems:[]});
+  const makeParagraph=section=>make('paragraph',{textHtml:section.lines.map(x=>'<p>'+esc(x)+'</p>').join(''),text:section.lines.join('\n')});
+  let version='';
+  for(let n=1;n<=Math.min(pdf.numPages,150);n++){
+   const data=await readPage(n),rows=data.rows;
+   const all=rows.flatMap(r=>[r.left,r.right]).filter(Boolean);
+   const versionRow=all.find(x=>/^Version\s+[\d.]+\s*[|·-]/i.test(x));if(versionRow&&!version)version=versionRow;
+   const titleRow=all.find(x=>/^Weekly Startup (Checklist|Sequence)$/i.test(x));
+   const pageBlocks=[];
+   if(n>1)pageBlocks.push({id:uid(),type:'pagebreak',blankPageBefore:true});
+   if(n===1){
+    // The first Canva page is a two-column checklist followed by two full-width sections.
+    const left=sectionData(rows,'left'),right=sectionData(rows,'right');
+    const audio=left.find(x=>x.title==='AUDIO'),video=right.find(x=>x.title==='VIDEO');
+    const lighting=left.find(x=>x.title==='LIGHTING'),recording=left.find(x=>x.title==='RECORDING');
+    if(audio||video){
+     const cells=[audio,video].map(s=>({title:'',text:'',blocks:s?[makeChecklist(s)]:[]}));
+     pageBlocks.push(make('layout',{columns:'2',gap:18,cells,containerStyle:'plain'}));
     }
+    if(lighting)pageBlocks.push(makeChecklist(lighting));
+    if(recording)pageBlocks.push(makeChecklist(recording));
+    // If a Canva variation uses different labels, retain its text rather than dropping it.
+    const used=new Set([audio,video,lighting,recording].filter(Boolean));
+    [...left,...right].filter(s=>!used.has(s)).forEach(s=>pageBlocks.push(makeChecklist(s)));
+   }else{
+    if(titleRow)pageBlocks.push(make('heading',{title:titleRow}));
+    const left=sectionData(rows,'left'),right=sectionData(rows,'right');
+    const sections=[...left,...right];
+    const seen=new Set();
+    sections.forEach(s=>{
+     const key=s.title+'|'+s.lines.join('|');if(seen.has(key))return;seen.add(key);
+     pageBlocks.push(make('heading',{title:s.title}));
+     pageBlocks.push(makeParagraph(s));
+    });
+    // Preserve any readable text not inside a recognized section.
+    const recognized=new Set(sections.flatMap(s=>[s.title,...s.lines]));
+    const loose=all.filter(x=>!recognized.has(x)&&!/^Version\s+[\d.]+\s*[|·-]/i.test(x)&&!/^Page\s+\d+\s*(of\s+\d+)?$/i.test(x)&&!/^Weekly Startup (Checklist|Sequence)$/i.test(x));
+    if(!sections.length&&loose.length)pageBlocks.push(make('paragraph',{textHtml:loose.map(x=>'<p>'+esc(x)+'</p>').join(''),text:loose.join('\n')}));
    }
-   g.blocks.push(...pageBlocks);
+   if(pageBlocks.length)g.blocks.push(...pageBlocks);
   }
-  if(!g.blocks.length)throw Error('No readable text or images were found. Try exporting from Canva as PDF Standard.');
-  if(versionLine)g.footer=versionLine;
+  if(!g.blocks.length)throw Error('No readable page structure was found. Export the Canva design as PDF Standard and try again.');
+  if(version)g.footer=version;
   g.updated=Date.now();
   await save(g);guides=await allGuides();editGuide(g.id);
-  toast('Imported '+sourcePages+' pages, '+stepCount+' steps, '+bulletCount+' checklist items and '+shots+' images. Review the result.');
+  const nested=g.blocks.filter(b=>b.type==='layout').reduce((n,b)=>n+(b.cells||[]).reduce((m,c)=>m+(c.blocks||[]).length,0),0);
+  toast('Rebuilt '+pdf.numPages+' pages with '+g.blocks.length+' editable sections'+(nested?' and '+nested+' nested modules':'')+'. Review page spacing and wording.');
  }catch(error){console.error(error);toast('PDF import failed: '+(error?.message||'unknown error'))}
  finally{e.target.value=''}
 }
