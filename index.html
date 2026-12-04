@@ -1588,23 +1588,37 @@ async function importPdf(e){
    raw.sort((a,b)=>b.y-a.y||a.x-b.x);
    const yRows=[];
    for(const item of raw){
-    let row=yRows.find(r=>Math.abs(r.y-item.y)<3.4);
+    let row=yRows.find(r=>Math.abs(r.y-item.y)<3.2);
     if(!row){row={y:item.y,items:[]};yRows.push(row)}
     row.items.push(item);row.y=(row.y*(row.items.length-1)+item.y)/row.items.length;
    }
+   const joinGlyphs=items=>{
+    items.sort((a,b)=>a.x-b.x);
+    let out='',edge=null,lastSize=12;
+    for(const item of items){
+     if(edge!==null){
+      const gap=item.x-edge;
+      if(gap>Math.max(1.25,lastSize*.16)&&!out.endsWith(' ')&&!item.text.startsWith(' '))out+=' ';
+     }
+     out+=item.text;
+     edge=Math.max(item.x+item.w,edge??-Infinity);
+     lastSize=item.size;
+    }
+    return clean(out);
+   };
    const rows=yRows.map(r=>{
     r.items.sort((a,b)=>a.x-b.x);
     const segments=[];let segment=[],rightEdge=-Infinity;
     for(const item of r.items){
-     if(segment.length&&item.x-rightEdge>34){segments.push(segment);segment=[];rightEdge=-Infinity}
+     if(segment.length&&item.x-rightEdge>32){segments.push(segment);segment=[];rightEdge=-Infinity}
      segment.push(item);rightEdge=Math.max(rightEdge,item.x+item.w);
     }
     if(segment.length)segments.push(segment);
     const left=segments.filter(a=>a[0].x<=width*.48).flat();
     const right=segments.filter(a=>a[0].x>width*.48).flat();
-    return {y:r.y,left:clean(left.map(x=>x.text).join(' ')),right:clean(right.map(x=>x.text).join(' ')),size:Math.max(...r.items.map(x=>x.size))};
+    return {y:r.y,left:joinGlyphs(left),right:joinGlyphs(right),size:Math.max(...r.items.map(x=>x.size))};
    });
-   return {page,width,height,rows:rows.sort((a,b)=>b.y-a.y)};
+   return {page,width,height,rows:rows.sort((a,b)=>b.y-a.y)}
   };
   const sectionData=(rows,side='left')=>{
    const sections=[];let active=null;
