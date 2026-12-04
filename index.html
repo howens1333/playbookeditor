@@ -23,8 +23,8 @@
 .rich-output p{margin:0 0 5px;white-space:normal;}
 .rich-output ul,.rich-output ol{padding-left:22px;margin:4px 0;color:#565f65;white-space:normal;}.rich-output ol[type="A"],.rich-edit ol[type="A"]{list-style-type:upper-alpha;}
  .rich-output li{margin:3px 0;}
-.rich-output .task-list,.rich-edit .task-list{display:flex;flex-direction:column;gap:4px;margin:0!important;padding:0!important;list-style:none!important}
-.rich-output .task-item,.rich-edit .task-item{position:relative;display:block;min-height:18px;margin:0!important;padding:0 0 0 21px!important;list-style:none!important}
+.rich-output .task-list,.rich-edit .task-list{display:flex;flex-direction:column;gap:0;margin:0!important;padding:0!important;list-style:none!important}
+.rich-output .task-item,.rich-edit .task-item{position:relative;display:block;min-height:1.5em;line-height:1.5;margin:0!important;padding:0 0 0 21px!important;list-style:none!important}
 .rich-output .task-item:before,.rich-edit .task-item:before{content:'';position:absolute;left:0;top:2px;width:14px;height:14px;box-sizing:border-box;border:1px solid #aeb8be;border-radius:4px;background:#fff}
 .rich-output .task-item.task-checked:before,.rich-edit .task-item.task-checked:before{content:'✓';display:grid;place-items:center;border-color:#87969e;background:#edf1f3;color:#687982;font-size:10px;font-weight:700}
 .rich-output ul.task-list{list-style:none;padding:0!important;margin:0!important}
@@ -711,6 +711,10 @@ html,body,.studio-canvas,#papers{overflow-anchor:none}
 #papers .freeform-resize{right:-7px;bottom:-7px;width:16px;height:16px;border-radius:4px;cursor:nwse-resize;touch-action:none;background:#177da1;border:2px solid #fff;box-shadow:0 0 0 1px #177da1}
 @media print{#papers .paperbody.freeform-page{position:absolute!important;left:.5in!important;right:.5in!important;top:1.15in!important;bottom:.79in!important;height:8.26in!important;min-height:8.26in!important;overflow:hidden!important}#papers .freeform-move,#papers .freeform-resize{display:none!important}}
 
+/* Temporary alignment guides shown while dragging freeform components. */
+#papers .freeform-guide-x,#papers .freeform-guide-y{position:absolute;z-index:20;display:none;pointer-events:none;background:#2396bd;box-shadow:0 0 0 1px #fff9}
+#papers .freeform-guide-x{top:0;bottom:0;width:1px}
+#papers .freeform-guide-y{left:0;right:0;height:1px}
 /* Multi-selection, snapping and alignment context menu. */
 #papers .freeform-block.active{outline:2px solid #2688aa!important;outline-offset:2px}
 #papers .freeform-block.active .freeform-move{display:grid}
@@ -990,13 +994,14 @@ function bindFreeformControls(){
   el.addEventListener('contextmenu',showFreeformMenu);
   const begin=(ev,mode)=>{ev.preventDefault();ev.stopPropagation();if(!selectedIds.has(b.id)){selectedIds=new Set([b.id]);selected=b.id}syncFreeformSelection();const ids=mode==='move'?[...selectedIds]:[b.id],nodes=ids.map(id=>({b:findBlock(id),el:document.querySelector('.freeform-block[data-id="'+id+'"]')})).filter(v=>v.b&&v.el),sx=ev.clientX,sy=ev.clientY;
    const starts=nodes.map(v=>({b:v.b,el:v.el,x:Number(v.b.x)||0,y:Number(v.b.y)||0,w:Number(v.b.w)||v.el.offsetWidth,h:Number(v.b.h)||v.el.offsetHeight}));recordUndo();
-   const moveEv=e=>{let dx=e.clientX-sx,dy=e.clientY-sy;if(mode==='move'&&starts.length){const primary=starts[0],others=[...document.querySelectorAll('.freeform-block')].filter(x=>!ids.includes(x.dataset.id));let x=primary.x+dx,y=primary.y+dy;const snap=8;const snapValue=v=>Math.round(v/snap)*snap;let sxv=snapValue(x),syv=snapValue(y);const threshold=7;
-    for(const other of others){const r=other.getBoundingClientRect(),page=other.closest('.paperbody').getBoundingClientRect(),ox=r.left-page.left,oy=r.top-page.top,ow=r.width,oh=r.height;for(const [candidate,target] of [[x,ox],[x,ox+ow-primary.w],[x,ox+ow/2-primary.w/2]])if(Math.abs(candidate-target)<threshold){sxv=target;break}for(const [candidate,target] of [[y,oy],[y,oy+oh-primary.h],[y,oy+oh/2-primary.h/2]])if(Math.abs(candidate-target)<threshold){syv=target;break}}
+   const moveEv=e=>{let dx=e.clientX-sx,dy=e.clientY-sy;if(mode==='move'&&starts.length){const primary=starts[0],others=[...document.querySelectorAll('.freeform-block')].filter(x=>!ids.includes(x.dataset.id));let x=primary.x+dx,y=primary.y+dy;const snap=8;const snapValue=v=>Math.round(v/snap)*snap;let sxv=snapValue(x),syv=snapValue(y),guideX=null,guideY=null;const threshold=7;
+    for(const other of others){const r=other.getBoundingClientRect(),page=other.closest('.paperbody').getBoundingClientRect(),ox=r.left-page.left,oy=r.top-page.top,ow=r.width,oh=r.height;for(const [candidate,target,line] of [[x,ox,ox],[x,ox+ow-primary.w,ox+ow],[x,ox+ow/2-primary.w/2,ox+ow/2]])if(Math.abs(candidate-target)<threshold){sxv=target;guideX=line;break}for(const [candidate,target,line] of [[y,oy,oy],[y,oy+oh-primary.h,oy+oh],[y,oy+oh/2-primary.h/2,oy+oh/2]])if(Math.abs(candidate-target)<threshold){syv=target;guideY=line;break}}
+    const pageBody=nodes[0]?.el.closest('.paperbody');if(pageBody){let gx=pageBody.querySelector('.freeform-guide-x'),gy=pageBody.querySelector('.freeform-guide-y');if(!gx){gx=document.createElement('div');gx.className='freeform-guide-x';pageBody.appendChild(gx)}if(!gy){gy=document.createElement('div');gy.className='freeform-guide-y';pageBody.appendChild(gy)}gx.style.display=guideX===null?'none':'block';gy.style.display=guideY===null?'none':'block';if(guideX!==null)gx.style.left=guideX+'px';if(guideY!==null)gy.style.top=guideY+'px'}
     const minX=Math.max(...starts.map(v=>-v.x)),maxX=Math.min(...starts.map(v=>720-v.x-v.w)),minY=Math.max(...starts.map(v=>-v.y)),maxY=Math.min(...starts.map(v=>870-v.y-v.h));dx=Math.max(minX,Math.min(maxX,sxv-primary.x));dy=Math.max(minY,Math.min(maxY,syv-primary.y));
    }else if(mode==='resize'&&starts.length){const v=starts[0];let w=v.w+dx,h=v.h+dy;if(freeformResizeSnap){w=Math.round(w/8)*8;h=Math.round(h/8)*8}dx=Math.max(80-v.w,Math.min(720-v.x-v.w,w-v.w));dy=Math.max(32-v.h,Math.min(870-v.y-v.h,h-v.h))}
    starts.forEach(v=>{if(mode==='move'){v.b.x=v.x+dx;v.b.y=v.y+dy;v.el.style.left=v.b.x+'px';v.el.style.top=v.b.y+'px'}else{v.b.w=v.w+dx;v.b.h=v.h+dy;v.el.style.width=v.b.w+'px';v.el.style.minHeight=v.b.h+'px'}});
    };
-   const end=()=>{window.removeEventListener('pointermove',moveEv);window.removeEventListener('pointerup',end);scheduleRender()};window.addEventListener('pointermove',moveEv);window.addEventListener('pointerup',end,{once:true});
+   const end=()=>{window.removeEventListener('pointermove',moveEv);window.removeEventListener('pointerup',end);document.querySelectorAll('.freeform-guide-x,.freeform-guide-y').forEach(x=>x.remove());scheduleRender()};window.addEventListener('pointermove',moveEv);window.addEventListener('pointerup',end,{once:true});
   };
   move.addEventListener('pointerdown',e=>begin(e,'move'));resize.addEventListener('pointerdown',e=>begin(e,'resize'));
  });
