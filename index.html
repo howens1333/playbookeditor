@@ -690,6 +690,36 @@ html,body,.studio-canvas,#papers{overflow-anchor:none}
 @media print{
  .checklist-insert,.checklist-plus,.checklist-insert-menu{display:none!important}
 }
+
+/* Typography and checklist alignment refinement. */
+#papers .block:has(> .checklist-title) .checks,
+#papers .block:has(> .checklist-title) .checklist-builder{
+  margin-left:0!important;padding-left:0!important;
+}
+#papers .block:has(> .checklist-title) .checkrow{
+  margin-left:0!important;padding-left:0!important;gap:7px!important;
+}
+#papers .block:has(> .checklist-title) .checkmark{
+  margin-left:0!important;flex:0 0 16px!important;
+}
+#papers .block:has(> .checklist-title) .checklist-insert{
+  margin-left:auto!important;
+}
+#papers .checklist-title{
+  font-size:13px!important;font-weight:600!important;letter-spacing:-.15px!important;
+  color:#234b60!important;line-height:1.3!important;margin-bottom:8px!important;
+}
+#papers .rich-output h4,#papers .live-edit h4,#inspector .rich-edit h4{
+  color:#294b5d!important;font-size:14px!important;font-weight:500!important;
+  letter-spacing:-.25px!important;line-height:1.35!important;margin:10px 0 4px!important;
+}
+#papers .paperhead .paper-title{
+  font-weight:550!important;
+}
+@media print{
+  #papers .paperhead .paper-title{font-weight:550!important}
+}
+
 </style></head><body>
 <div id="app"></div><div class="toast" id="toast"></div>
 <script>
