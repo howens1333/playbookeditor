@@ -767,6 +767,31 @@ html,body,.studio-canvas,#papers{overflow-anchor:none}
  #papers .paper-title,#papers .paperhead .paper-title{font-weight:600!important}
 }
 
+
+/* Checklist checkbox proportions and text offset */
+#papers .rich-output .task-item,
+#papers .live-edit .task-item,
+#inspector .rich-edit .task-item{
+ padding-left:18px!important;
+}
+#papers .rich-output .task-item:before,
+#papers .live-edit .task-item:before,
+#inspector .rich-edit .task-item:before,
+#papers .rich-output ul.task-list>li:before,
+#papers .live-edit ul.task-list>li:before,
+#inspector .rich-edit ul.task-list>li:before{
+ width:14px!important;
+ height:14px!important;
+ aspect-ratio:1/1!important;
+ border-radius:2px!important;
+ box-sizing:border-box!important;
+}
+#papers .rich-output ul.task-list>li,
+#papers .live-edit ul.task-list>li,
+#inspector .rich-edit ul.task-list>li{
+ padding-left:18px!important;
+}
+
 </style></head><body>
 <div id="app"></div><div class="toast" id="toast"></div>
 <script>
