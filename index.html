@@ -1404,9 +1404,16 @@ function openImagePicker(block){
 }
  function bindBlocks(){bindDirectText();bindInlineModuleActions();
  document.querySelectorAll('#papers .paper-title[data-header-owner]').forEach(header=>{
-  header.title='Double-click to edit page header';
-  header.addEventListener('click',e=>e.stopPropagation());
-  header.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();header.contentEditable='true';header.classList.add('live-edit');header.focus();const range=document.createRange();range.selectNodeContents(header);range.collapse(false);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range)});
+  header.title='Click to rename this page';
+  header.style.cursor='text';
+  header.addEventListener('click',e=>{
+   e.stopPropagation();
+   if(header.isContentEditable)return;
+   header.dataset.original=header.textContent;
+   header.contentEditable='true';header.classList.add('live-edit');header.focus();
+   const range=document.createRange();range.selectNodeContents(header);range.collapse(false);
+   const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
+  });
   header.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();header.blur()}if(e.key==='Escape'){e.preventDefault();header.textContent=header.dataset.original||header.textContent;header.blur()}e.stopPropagation()});
   header.addEventListener('focus',()=>header.dataset.original=header.textContent);
   header.addEventListener('blur',()=>{if(!header.isContentEditable)return;header.contentEditable='false';header.classList.remove('live-edit');const value=header.innerText.trim(),owner=header.dataset.headerOwner;recordUndo();if(owner==='first'){guide.title=value||'Untitled Guide';delete guide.headerTitle}else if(owner.startsWith('block-')){const blockId=owner.slice(6);guide.pageTitles=guide.pageTitles||{};if(value)guide.pageTitles[blockId]=value;else delete guide.pageTitles[blockId]}else if(owner.startsWith('page-')){const page=header.closest('.paper'),firstBlock=page?.querySelector('.paperbody > .block[data-id]'),firstId=firstBlock?.dataset.id,index=firstId?guide.blocks.findIndex(x=>x.id===firstId):-1;if(index>=0){let marker=guide.blocks[index-1]?.type==='pagebreak'?guide.blocks[index-1]:null;if(!marker){marker={id:uid(),type:'pagebreak'};guide.blocks.splice(index,0,marker)}marker.pageHeaderMode=value?'custom':'none';marker.pageTitle=value}else if(!value){const pageNumber=Number(page?.dataset.page)||0;const markers=guide.blocks.filter(x=>x.type==='pagebreak');const marker=markers[pageNumber-2];if(marker){marker.pageHeaderMode='none';marker.pageTitle=''}}}else{const b=guide.blocks.find(x=>x.id===owner&&x.type==='pagebreak');if(b){b.pageHeaderMode=value?'custom':'none';b.pageTitle=value}}scheduleRender();debouncePages()});
