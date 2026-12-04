@@ -1537,7 +1537,7 @@ function insertBlankPageBeforeCurrent(){
 function exportFile(name,data,type){const blob=new Blob([data],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 const slug=s=>s.replace(/[^a-z0-9\-_ ]/gi,'').trim().replace(/\s+/g,'-').toLowerCase()||'guide';
 function backup(){exportFile(slug(guide.title)+'.playbook.json',JSON.stringify({format:'playbook-studio',version:1,guide},null,2),'application/json');toast('Project backup downloaded')}
-function renderHome(){view='home';document.documentElement.style.removeProperty('--blue');$('#app').innerHTML=`<div class="topbar"><div class="brand"><span class="brand-mark">▤</span>Playbook Studio</div><div class="spacer"></div><button class="btn" id="importPdf">Import Canva PDF (beta)</button><button class="btn" id="import">Import project</button><button class="btn primary" id="new">+ New guide</button><input class="hidden" id="fileImport" type="file" accept=".json,.playbook.json,application/json"><input class="hidden" id="pdfImport" type="file" accept=".pdf,application/pdf"></div><main class="home"><div class="homeheader"><div><h1>Your guides</h1><p>Build clear, consistent instructions. Saved locally in this browser.</p></div></div><div class="guidegrid" id="guidegrid"></div><p class="hint">Everything is stored on this device. Clearing Safari website data or using private browsing may erase guides—export backups regularly.</p></main>`;const out=$('#guidegrid');out.innerHTML=guides.sort((a,b)=>b.updated-a.updated).map(g=>`<div class="guidecard" data-g="${g.id}"><div class="mini">▤</div><h2>${esc(g.title)}</h2><p>${g.blocks.length} blocks · Version ${esc(g.version)}</p><small>Last edited ${new Date(g.updated).toLocaleDateString()}</small><div class="btnrow"><button class="btn small" data-duplicate="${g.id}">Duplicate</button><button class="btn small" data-remove="${g.id}">Delete</button></div></div>`).join('')||'<div class="empty">No guides yet. Create one to get started.</div>';out.querySelectorAll('.guidecard').forEach(el=>el.onclick=()=>editGuide(el.dataset.g));out.querySelectorAll('[data-duplicate]').forEach(el=>el.onclick=async e=>{e.stopPropagation();const src=guides.find(x=>x.id===el.dataset.duplicate),copy=clone(src);copy.id=uid();copy.title+=' (Copy)';copy.updated=Date.now();await save(copy);guides=await allGuides();renderHome()});out.querySelectorAll('[data-remove]').forEach(el=>el.onclick=async e=>{e.stopPropagation();if(!confirm('Delete this guide from this browser?'))return;await removeGuide(el.dataset.remove);guides=await allGuides();renderHome()});$('#new').onclick=async()=>{const name=prompt('Guide title','Untitled Guide');if(name===null)return;const g=newGuide(name||'Untitled Guide');await save(g);guides=await allGuides();editGuide(g.id)};$('#import').onclick=()=>$('#fileImport').click();$('#fileImport').onchange=importGuide;$('#importPdf').onclick=()=>$('#pdfImport').click();$('#pdfImport').onchange=importPdf}
+function renderHome(){view='home';document.documentElement.style.removeProperty('--blue');$('#app').innerHTML=`<div class="topbar"><div class="brand"><span class="brand-mark">▤</span>Playbook Studio</div><div class="spacer"></div><button class="btn" id="importPdf">Import Canva PDF</button><button class="btn" id="import">Import project</button><button class="btn primary" id="new">+ New guide</button><input class="hidden" id="fileImport" type="file" accept=".json,.playbook.json,application/json"><input class="hidden" id="pdfImport" type="file" accept=".pdf,application/pdf"></div><main class="home"><div class="homeheader"><div><h1>Your guides</h1><p>Build clear, consistent instructions. Saved locally in this browser.</p><p class="hint">Moving a Canva guide here? Export it as PDF Standard, then choose Import Canva PDF. Text, steps, checklists and embedded images are converted into editable Playbook modules.</p></div></div><div class="guidegrid" id="guidegrid"></div><p class="hint">Everything is stored on this device. Clearing Safari website data or using private browsing may erase guides—export backups regularly.</p></main>`;const out=$('#guidegrid');out.innerHTML=guides.sort((a,b)=>b.updated-a.updated).map(g=>`<div class="guidecard" data-g="${g.id}"><div class="mini">▤</div><h2>${esc(g.title)}</h2><p>${g.blocks.length} blocks · Version ${esc(g.version)}</p><small>Last edited ${new Date(g.updated).toLocaleDateString()}</small><div class="btnrow"><button class="btn small" data-duplicate="${g.id}">Duplicate</button><button class="btn small" data-remove="${g.id}">Delete</button></div></div>`).join('')||'<div class="empty">No guides yet. Create one to get started.</div>';out.querySelectorAll('.guidecard').forEach(el=>el.onclick=()=>editGuide(el.dataset.g));out.querySelectorAll('[data-duplicate]').forEach(el=>el.onclick=async e=>{e.stopPropagation();const src=guides.find(x=>x.id===el.dataset.duplicate),copy=clone(src);copy.id=uid();copy.title+=' (Copy)';copy.updated=Date.now();await save(copy);guides=await allGuides();renderHome()});out.querySelectorAll('[data-remove]').forEach(el=>el.onclick=async e=>{e.stopPropagation();if(!confirm('Delete this guide from this browser?'))return;await removeGuide(el.dataset.remove);guides=await allGuides();renderHome()});$('#new').onclick=async()=>{const name=prompt('Guide title','Untitled Guide');if(name===null)return;const g=newGuide(name||'Untitled Guide');await save(g);guides=await allGuides();editGuide(g.id)};$('#import').onclick=()=>$('#fileImport').click();$('#fileImport').onchange=importGuide;$('#importPdf').onclick=()=>$('#pdfImport').click();$('#pdfImport').onchange=importPdf}
 function pdfImageRegions(page,ops){
  const O=pdfjsLib.OPS,stack=[];let matrix=[1,0,0,1,0,0],rects=[];
  const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
@@ -1571,59 +1571,124 @@ function pdfBulletHtml(rows){
 async function importPdf(e){
  const file=e.target.files?.[0];if(!file)return;
  try{
-  toast('Reading PDF…');
-  if(!window.pdfjsLib)await new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';sc.onload=resolve;sc.onerror=reject;document.head.appendChild(sc)});
+  toast('Reading Canva PDF…');
+  if(!window.pdfjsLib)await new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';sc.onload=resolve;sc.onerror=()=>reject(new Error('Could not load the PDF reader. Check your internet connection.'));document.head.appendChild(sc)});
   const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  const pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise,g=newGuide(file.name.replace(/\.pdf$/i,''));
-  let shots=0,bulletCount=0;
-  for(let p=1;p<=Math.min(pdf.numPages,100);p++){
+  const pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise;
+  if(!pdf.numPages)throw Error('This PDF has no pages');
+  const metadata=await pdf.getMetadata().catch(()=>null);
+  const suggestedTitle=(metadata?.info?.Title||file.name.replace(/\.pdf$/i,'')||'Imported Canva Guide').trim();
+  const g=newGuide(suggestedTitle);
+  let shots=0,bulletCount=0,stepCount=0,sourcePages=0,versionLine='';
+  const headerPattern=/^(AUDIO|VIDEO|LIGHTING|RECORDING|REQUIRED EQUIPMENT|REQUIRED TOOLS|SETUP SUMMARY|CHECKPOINT|TROUBLESHOOTING|WHAT IF(?:\.\.\.)?|INFORMATION|SIGNAL FLOW|POINT SLIDES|SCRIPTURE SLIDES|IMAGE SLIDES|POINT SLIDE|SCRIPTURE|IMAGE SLIDES)$/i;
+  const cleanLine=s=>String(s||'').replace(/\s+/g,' ').trim();
+  const make=(type,props={})=>({id:uid(),type,...props});
+  const setText=(b,lines)=>{b.text=lines.join('\n').trim();b.textHtml=pdfBulletHtml(lines.map(s=>({s})))};
+  for(let p=1;p<=Math.min(pdf.numPages,150);p++){
    const page=await pdf.getPage(p),tc=await page.getTextContent();
-   const items=tc.items.filter(x=>x.str&&x.str.trim()).map(x=>({s:x.str.trim(),x:x.transform[4],y:x.transform[5],size:Math.abs(x.transform[0]||12)}));
+   const items=tc.items.filter(x=>x.str&&x.str.trim()).map(x=>({s:cleanLine(x.str),x:x.transform[4],y:x.transform[5],size:Math.hypot(x.transform[0]||0,x.transform[1]||0)||12}));
    items.sort((a,b)=>b.y-a.y||a.x-b.x);
    const rows=[];
-   for(const t of items){const prev=rows[rows.length-1];if(prev&&Math.abs(prev.y-t.y)<3&&t.x>=prev.x){prev.s+=' '+t.s;prev.xMin=Math.min(prev.xMin,t.x)}else rows.push({...t,xMin:t.x})}
-   const blocks=[],ranges=[];let current=null;
-   function start(type,title='',y=0){current={id:uid(),type,text:'',title};blocks.push(current);ranges.push({block:current,y});return current}
-   let headFound=false;
-   for(const row of rows){
-    const str=row.s.trim();
-    if(!str||/^(Version\s+[\d.]+|Page\s+\d+\s*(of\s+\d+)?)/i.test(str))continue;
-    if(!headFound&&p===1&&row.y>page.view[3]*.85&&str.length<95&&!/^(STEP|REQUIRED|SETUP|CHECKPOINT|TROUBLESHOOTING)/i.test(str)){g.title=str;headFound=true;continue}
-    if(/^STEP\s+\d+\b/i.test(str)){start('text','',row.y);continue}
-    if(/^CHECKPOINT\b/i.test(str)){start('checkpoint','',row.y);continue}
-    if(/^TROUBLESHOOTING\b/i.test(str)){start('troubleshooting','Problem',row.y);continue}
-    if(/^(REQUIRED TOOLS|REQUIRED EQUIPMENT|SETUP SUMMARY)$/i.test(str)){start('text','',row.y);current.text=str;continue}
-    if(!current)start('text','',row.y);
-    const bullet=/^[•●▪◦‣]\s*/.test(str)||(/^[-–]\s/.test(str));
-    let line=str;
-    if(bullet){line='• '+str.replace(/^[•●▪◦‣\-–]\s*/,'');bulletCount++}
-    current.text+=(current.text?'\n':'')+line;
-    const html=current.text.split('\n').map(x=>({s:x}));current.textHtml=pdfBulletHtml(html);
+   for(const t of items){
+    const prev=rows[rows.length-1];
+    if(prev&&Math.abs(prev.y-t.y)<3.5&&t.x>=prev.x){prev.s=cleanLine(prev.s+' '+t.s);prev.xMin=Math.min(prev.xMin,t.x);prev.size=Math.max(prev.size,t.size)}
+    else rows.push({...t,xMin:t.x});
    }
+   const usable=rows.filter(r=>r.s&&!/^Page\s+\d+\s*(of\s+\d+)?$/i.test(r.s));
+   if(!usable.length)continue;
+   const pageBlocks=[],textAnchors=[];
+   if(g.blocks.length)g.blocks.push(make('pagebreak',{blankPageBefore:true}));
+   sourcePages++;
+   let current=null,checkItems=[],checkTitle='CHECKLIST',pendingKind='';
+   const flushChecks=()=>{if(!checkItems.length)return;const b=make('checklist',{title:checkTitle,text:checkItems.join('\n'),columns:'1',checkedItems:[]});pageBlocks.push(b);bulletCount+=checkItems.length;checkItems=[];checkTitle='CHECKLIST'};
+   const flushText=()=>{if(!current)return;if(current.text?.trim()){current.text=current.text.trim();current.textHtml=pdfBulletHtml(current.text.split('\n').map(s=>({s})))}else{const i=pageBlocks.indexOf(current);if(i>=0)pageBlocks.splice(i,1)}current=null};
+   const addText=(line,title='')=>{
+    if(!current||title){flushText();current=make('text',{title,text:'',textHtml:'',side:'right',ratio:'50'});pageBlocks.push(current);textAnchors.push({block:current,y:0})}
+    current.text+=(current.text?'\n':'')+line;
+    return current;
+   };
+   const medianSize=[...usable].map(r=>r.size).sort((a,b)=>a-b)[Math.floor(usable.length/2)]||12;
+   let firstContent=true;
+   for(const row of usable){
+    const str=cleanLine(row.s);
+    if(!str)continue;
+    if(/^Version\s+[\d.]+\s*[|·-]/i.test(str)){if(!versionLine)versionLine=str;continue}
+    if(/^Page\s+\d+\s*(of\s+\d+)?$/i.test(str))continue;
+    const isStep=/^STEP\s+(\d+)\b[:.\-]?\s*(.*)$/i.exec(str);
+    const isHeader=headerPattern.test(str);
+    const isBullet=/^[•●▪◦‣]\s*/.test(str)||/^[-–]\s+/.test(str);
+    const isTopTitle=firstContent&&row.y>page.view[3]*.82&&row.size>=Math.max(15,medianSize*1.22)&&str.length<110;
+    const isLargeHeading=row.size>=Math.max(16,medianSize*1.42)&&str.length<115&&!isStep&&!isHeader;
+    if(isTopTitle){
+     flushChecks();flushText();
+     if(p===1&&g.title===suggestedTitle&&str.length<85&&!/^(WEEKLY|STEP|REQUIRED|SETUP|CHECKPOINT)/i.test(str))g.title=str;
+     pageBlocks.push(make('heading',{title:str}));
+     firstContent=false;continue;
+    }
+    firstContent=false;
+    if(isStep){
+     flushChecks();flushText();
+     const label='STEP '+isStep[1];
+     current=make('text',{title:label,text:'',textHtml:'',side:'right',ratio:'50'});
+     pageBlocks.push(current);textAnchors.push({block:current,y:row.y});stepCount++;
+     if(isStep[2])current.text=isStep[2];
+     continue;
+    }
+    if(isHeader){
+     flushChecks();flushText();
+     if(/^CHECKPOINT$/i.test(str)){pendingKind='checkpoint';pageBlocks.push(make('heading',{title:'CHECKPOINT'}));continue}
+     if(/^TROUBLESHOOTING$/i.test(str)){pendingKind='troubleshooting';pageBlocks.push(make('heading',{title:'TROUBLESHOOTING'}));continue}
+     if(/^SETUP SUMMARY$/i.test(str)){pendingKind='setup';pageBlocks.push(make('heading',{title:'SETUP SUMMARY'}));continue}
+     pageBlocks.push(make('heading',{title:str}));pendingKind='';continue;
+    }
+    if(isLargeHeading){
+     flushChecks();flushText();pageBlocks.push(make('heading',{title:str}));continue;
+    }
+    if(isBullet){
+     flushText();
+     const item=str.replace(/^[•●▪◦‣\-–]\s*/,'').trim();
+     if(item)checkItems.push(item);
+     continue;
+    }
+    if(pendingKind==='checkpoint'){
+     flushChecks();flushText();pageBlocks.push(make('checkpoint',{text:str,textHtml:'<p>'+esc(str)+'</p>'}));pendingKind='';continue;
+    }
+    if(pendingKind==='troubleshooting'){
+     flushChecks();flushText();pageBlocks.push(make('troubleshooting',{title:str,text:'',entries:[{title:str,text:''}]}));pendingKind='';continue;
+    }
+    if(pendingKind==='setup'){
+     flushChecks();flushText();pageBlocks.push(make('setup',{tools:'',summary:str,duration:''}));pendingKind='';continue;
+    }
+    flushChecks();
+    if(!current){current=make('text',{title:'',text:'',textHtml:'',side:'right',ratio:'50'});pageBlocks.push(current);textAnchors.push({block:current,y:row.y})}
+    current.text+=(current.text?'\n':'')+str;
+   }
+   flushChecks();flushText();
+   // Extract embedded PDF images and attach each to the nearest relevant instruction.
    const ops=await page.getOperatorList(),regions=pdfImageRegions(page,ops).sort((a,b)=>a.y-b.y);
-   // Render only if image regions exist, instead of storing a heavyweight image of every page.
    if(regions.length){
-    const scale=1.6,view=page.getViewport({scale});const canvas=document.createElement('canvas');canvas.width=Math.round(view.width);canvas.height=Math.round(view.height);
-    await page.render({canvasContext:canvas.getContext('2d'),viewport:view}).promise;
+    const scale=1.6,viewport=page.getViewport({scale}),canvas=document.createElement('canvas');
+    canvas.width=Math.round(viewport.width);canvas.height=Math.round(viewport.height);
+    await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
     for(const rect of regions){
      const sx=Math.max(0,Math.floor(rect.x*scale)),sy=Math.max(0,Math.floor(rect.y*scale)),sw=Math.min(canvas.width-sx,Math.ceil(rect.w*scale)),sh=Math.min(canvas.height-sy,Math.ceil(rect.h*scale));
      if(sw<70||sh<40)continue;
-     const crop=document.createElement('canvas');crop.width=sw;crop.height=sh;crop.getContext('2d').drawImage(canvas,sx,sy,sw,sh,0,0,sw,sh);
-     const image=crop.toDataURL('image/jpeg',.82);
-     // Associate picture with the step whose vertical region is closest to its midpoint.
-     const pdfMid=page.view[3]-(rect.y+rect.h/2);
-     const candidates=ranges.filter(x=>x.block.type==='text');
+     const crop=document.createElement('canvas');crop.width=sw;crop.height=sh;
+     crop.getContext('2d').drawImage(canvas,sx,sy,sw,sh,0,0,sw,sh);
+     const image=crop.toDataURL('image/jpeg',.84),pdfMid=page.view[3]-(rect.y+rect.h/2);
      let match=null,distance=Infinity;
-     for(const x of candidates){const delta=Math.abs(x.y-pdfMid);if(delta<distance){match=x.block;distance=delta}}
-     if(match&&distance<125&&!match.image){match.type='image';match.image=image;match.side='right';match.ratio='50';shots++}
-     else{blocks.push({id:uid(),type:'photo',image,caption:'Imported screenshot from page '+p});shots++}
+     for(const anchor of textAnchors){const delta=Math.abs(anchor.y-pdfMid);if(delta<distance){match=anchor.block;distance=delta}}
+     if(match&&distance<150&&!match.image){match.type='image';match.image=image;match.side='right';match.ratio='50';shots++}
+     else{pageBlocks.push(make('photo',{image,caption:'Imported image from page '+p}));shots++}
     }
    }
-   g.blocks.push(...blocks);
+   g.blocks.push(...pageBlocks);
   }
-  if(!g.blocks.length)throw Error('No text/images identified');
-  g.updated=Date.now();await save(g);guides=await allGuides();editGuide(g.id);
-  toast('Imported '+shots+' screenshots and preserved '+bulletCount+' bullet items. Review layout.');
+  if(!g.blocks.length)throw Error('No readable text or images were found. Try exporting from Canva as PDF Standard.');
+  if(versionLine)g.footer=versionLine;
+  g.updated=Date.now();
+  await save(g);guides=await allGuides();editGuide(g.id);
+  toast('Imported '+sourcePages+' pages, '+stepCount+' steps, '+bulletCount+' checklist items and '+shots+' images. Review the result.');
  }catch(error){console.error(error);toast('PDF import failed: '+(error?.message||'unknown error'))}
  finally{e.target.value=''}
 }
