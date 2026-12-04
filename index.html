@@ -24,7 +24,7 @@
 .rich-output ul,.rich-output ol{padding-left:22px;margin:4px 0;color:#565f65;white-space:normal;}.rich-output ol[type="A"],.rich-edit ol[type="A"]{list-style-type:upper-alpha;}
  .rich-output li{margin:3px 0;}
 .rich-output ul.task-list{list-style:none;padding-left:0;margin:5px 0}
-.rich-output ul.task-list>li{position:relative;list-style:none;padding-left:25px;margin:4px 0}
+.rich-output ul.task-list>li{position:relative;list-style:none;padding-left:16px;margin:4px 0}
 .rich-output ul.task-list>li:before{content:'';position:absolute;left:1px;top:3px;width:14px;height:14px;box-sizing:border-box;border:1px solid #aeb8be;border-radius:4px;background:#fff;color:transparent;font-size:10px;line-height:12px;display:grid;place-items:center}
 .rich-output ul.task-list>li.task-checked:before{content:'✓';border-color:#87969e;background:#edf1f3;color:#687982;font-weight:700}
 @media print{
@@ -691,35 +691,17 @@ html,body,.studio-canvas,#papers{overflow-anchor:none}
  .checklist-insert,.checklist-plus,.checklist-insert-menu{display:none!important}
 }
 
-/* Typography and checklist alignment refinement. */
-#papers .block:has(> .checklist-title) .checks,
-#papers .block:has(> .checklist-title) .checklist-builder{
-  margin-left:0!important;padding-left:0!important;
-}
-#papers .block:has(> .checklist-title) .checkrow{
-  margin-left:0!important;padding-left:0!important;gap:7px!important;
-}
-#papers .block:has(> .checklist-title) .checkmark{
-  margin-left:0!important;flex:0 0 16px!important;
-}
-#papers .block:has(> .checklist-title) .checklist-insert{
-  margin-left:auto!important;
-}
-#papers .checklist-title{
-  font-size:13px!important;font-weight:600!important;letter-spacing:-.15px!important;
-  color:#234b60!important;line-height:1.3!important;margin-bottom:8px!important;
-}
+/* Refined checklist alignment and semantic H4 heading. */
+#papers .rich-output ul.task-list>li,
+#papers .live-edit ul.task-list>li,
+#inspector .rich-edit ul.task-list>li{padding-left:16px!important}
 #papers .rich-output h4,#papers .live-edit h4,#inspector .rich-edit h4{
-  color:#294b5d!important;font-size:14px!important;font-weight:500!important;
-  letter-spacing:-.25px!important;line-height:1.35!important;margin:10px 0 4px!important;
+ color:#294b5d!important;font-size:13px!important;font-weight:500!important;
+ letter-spacing:-.2px!important;line-height:1.4!important;margin:9px 0 4px!important
 }
-#papers .paperhead .paper-title{
-  font-weight:550!important;
-}
-@media print{
-  #papers .paperhead .paper-title{font-weight:550!important}
-}
-
+#papers .rich-output h4:first-child,#inspector .rich-edit h4:first-child{margin-top:0!important}
+#papers .paperhead .paper-title{font-weight:550!important}
+@media print{#papers .paperhead .paper-title{font-weight:550!important}}
 </style></head><body>
 <div id="app"></div><div class="toast" id="toast"></div>
 <script>
@@ -870,7 +852,7 @@ function openCitationDialog(editor,savedRange){
  document.body.appendChild(overlay);
  (current?url:title).focus();
 }
-function cleanHtml(input){const doc=new DOMParser().parseFromString('<div>'+String(input||'')+'</div>','text/html');const allowed=new Set(['B','STRONG','I','EM','U','S','STRIKE','DEL','UL','OL','LI','P','DIV','BR','KBD','H1','H2','H3','MARK','SPAN','A','SUP']);function walk(node){if(node.nodeType===3)return esc(node.textContent);if(node.nodeType!==1)return '';let inside=Array.from(node.childNodes).map(walk).join('');let tag=node.tagName.toLowerCase();return allowed.has(node.tagName)?(tag==='sup'&&node.hasAttribute('data-source-id')?citationMarkup(node.getAttribute('data-source-id')):tag==='a'?(()=>{const href=safeDocumentLink(node.getAttribute('href'));return href?`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inside}</a>`:inside})():tag==='mark'?`<mark class="note-${['caution','danger','success'].find(v=>node.classList.contains('note-'+v))||'info'}">${inside}</mark>`:tag==='span'&&node.classList.contains('menu-path')?`<span class="menu-path">${inside}</span>`:tag==='ul'&&node.classList.contains('task-list')?`<ul class="task-list">${inside}</ul>`:tag==='li'&&node.classList.contains('task-checked')?`<li class="task-checked">${inside}</li>`:tag==='ol'&&node.getAttribute('type')==='A'?`<ol type="A">${inside}</ol>`:`<${tag}>${inside}</${tag}>`):inside}const out=Array.from(doc.body.firstChild.childNodes).map(walk).join('');return out.replace(/(?:<br><\/br>)/gi,'<br>').replace(/(?:<br>\s*){3,}/gi,'<br><br>').replace(/<(p|div)>\s*(?:<br\s*\/?>|&nbsp;|\s)*<\/\1>/gi,'')}
+function cleanHtml(input){const doc=new DOMParser().parseFromString('<div>'+String(input||'')+'</div>','text/html');const allowed=new Set(['B','STRONG','I','EM','U','S','STRIKE','DEL','UL','OL','LI','P','DIV','BR','KBD','H1','H2','H3','H4','MARK','SPAN','A','SUP']);function walk(node){if(node.nodeType===3)return esc(node.textContent);if(node.nodeType!==1)return '';let inside=Array.from(node.childNodes).map(walk).join('');let tag=node.tagName.toLowerCase();return allowed.has(node.tagName)?(tag==='sup'&&node.hasAttribute('data-source-id')?citationMarkup(node.getAttribute('data-source-id')):tag==='a'?(()=>{const href=safeDocumentLink(node.getAttribute('href'));return href?`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inside}</a>`:inside})():tag==='mark'?`<mark class="note-${['caution','danger','success'].find(v=>node.classList.contains('note-'+v))||'info'}">${inside}</mark>`:tag==='span'&&node.classList.contains('menu-path')?`<span class="menu-path">${inside}</span>`:tag==='ul'&&node.classList.contains('task-list')?`<ul class="task-list">${inside}</ul>`:tag==='li'&&node.classList.contains('task-checked')?`<li class="task-checked">${inside}</li>`:tag==='ol'&&node.getAttribute('type')==='A'?`<ol type="A">${inside}</ol>`:`<${tag}>${inside}</${tag}>`):inside}const out=Array.from(doc.body.firstChild.childNodes).map(walk).join('');return out.replace(/(?:<br><\/br>)/gi,'<br>').replace(/(?:<br>\s*){3,}/gi,'<br><br>').replace(/<(p|div)>\s*(?:<br\s*\/?>|&nbsp;|\s)*<\/\1>/gi,'')}
 function richField(b,key,label){return `<div class="field"><label>${esc(label)}</label><div class="rich-toolbar"><button type="button" data-cmd="bold" title="Bold (⌘/Ctrl+B)"><b>B</b></button><button type="button" data-cmd="italic" title="Italic (⌘/Ctrl+I)"><i>I</i></button><button type="button" data-cmd="underline" title="Underline (⌘/Ctrl+U)"><u>U</u></button><button type="button" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button><button type="button" data-cmd="link" title="Insert or edit link (⌘/Ctrl+K)">🔗 Link</button><button type="button" data-cmd="unlink" title="Remove link">Unlink</button><button type="button" data-cmd="removeFormat" title="Clear formatting">Clear</button><button type="button" data-cmd="citation" title="Insert source reference">¹ Citation</button><button type="button" data-cmd="insertUnorderedList" title="Bullets">• List</button><button type="button" data-cmd="insertOrderedList" title="Numbered list">1. List</button><button type="button" data-cmd="insertAlphaList" title="Lettered list (A, B, C)">A. List</button><button type="button" data-cmd="indent" title="Nest selected list item (Tab)">→ Indent</button><button type="button" data-cmd="outdent" title="Move list item up a level (Shift+Tab)">← Outdent</button><button type="button" data-cmd="formatBlock" data-value="p" title="Normal paragraph">Normal</button><button type="button" data-cmd="formatBlock" data-value="h1" title="Heading 1">H1</button><button type="button" data-cmd="formatBlock" data-value="h2" title="Heading 2">H2</button><button type="button" data-cmd="formatBlock" data-value="h3" title="Heading 3">H3</button><button type="button" data-cmd="shortcut" title="Style selected text as a keyboard key or website button">⌘ Button</button><button type="button" data-cmd="menupath" title="Format a selected menu/file path">› Path</button><button type="button" data-cmd="inlinenote" data-level="info" title="Format selected text as an information note">ⓘ Info</button><button type="button" data-cmd="inlinenote" data-level="caution" title="Format selected text as a caution">⚠ Caution</button><button type="button" data-cmd="inlinenote" data-level="danger" title="Format selected text as a danger warning">⛔ Danger</button><button type="button" data-cmd="inlinenote" data-level="success" title="Format selected text as a success note">✓ Success</button></div><div class="rich-edit" contenteditable="true" data-rich="${key}" role="textbox" aria-label="${esc(label)}">${b[key+'Html']?cleanHtml(b[key+'Html']):esc(b[key]||'').replace(/\n/g,'<br>')}</div></div>`}
 function imageSlot(b){const ratios={'auto':'auto','square':'1 / 1','landscape':'4 / 3','wide':'16 / 9','portrait':'3 / 4'};const ratio=ratios[b.cropRatio]||'4 / 3';const x=Math.max(0,Math.min(100,Number(b.cropX??50))),y=Math.max(0,Math.min(100,Number(b.cropY??50)));return b.image?`<div class="crop-frame" style="aspect-ratio:${ratio}"><img class="stepimg" src="${b.image}" alt="Step image" style="--crop-x:${x}%;--crop-y:${y}%;object-position:var(--crop-x) var(--crop-y)"></div>`:`<div class="image-placeholder">＋<br>Upload a screenshot</div>`}
 function checklistEntries(b){
@@ -1742,8 +1724,8 @@ let studioRange=null;
  const editor=active?.closest?.('[contenteditable="true"]')||document.querySelector('[data-direct-text]:focus')||document.querySelector('.live-edit')||document.querySelector('#inspector [data-rich]:focus');
  const sel=window.getSelection();if(studioRange&&editor&&editor.contains(studioRange.commonAncestorContainer)){sel.removeAllRanges();sel.addRange(studioRange)}if(!editor||!sel?.rangeCount||!editor.contains(sel.anchorNode)){toast('Select text directly in the document first');return}
  const selected=sel.toString();if(['shortcut','menupath','inlinenote'].includes(cmd)&&!selected.trim()){toast('Select some text first');return}
- if(['heading1','heading2','heading3','headingNormal'].includes(cmd)){
-  const tag={heading1:'h1',heading2:'h2',heading3:'h3',headingNormal:'p'}[cmd];
+ if(['heading1','heading2','heading3','heading4','headingNormal'].includes(cmd)){
+  const tag={heading1:'h1',heading2:'h2',heading3:'h3',heading4:'h4',headingNormal:'p'}[cmd];
   document.execCommand('formatBlock',false,tag);
   editor.dispatchEvent(new Event('input'));
   syncFormattingButtons();return
@@ -1792,7 +1774,7 @@ function editGuide(id){
  const floatMenu=(name,label,contents)=>'<div class="float-menu-wrap"><button type="button" class="format-action float-menu-trigger" data-float-menu="'+name+'" aria-haspopup="true" aria-expanded="false">'+label+' <span aria-hidden="true">⌄</span></button><div class="float-tool-menu" data-float-panel="'+name+'" hidden>'+contents+'</div></div>';
  const headingMenu=floatMenu('heading','Normal',[
  ['headingNormal','Normal text','Normal paragraph'],['heading1','Heading 1','Heading 1'],
- ['heading2','Heading 2','Heading 2'],['heading3','Heading 3','Heading 3']
+ ['heading2','Heading 2','Heading 2'],['heading3','Heading 3','Heading 3'],['heading4','Heading 4','Heading 4']
  ].map(floatButton).join(''));
  const moreMenu=floatMenu('more','More',
   extraTools.map(floatButton).join('')+'<div class="float-menu-divider"></div>'+
