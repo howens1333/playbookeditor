@@ -1584,20 +1584,27 @@ async function importPdf(e){
   const header=/^(AUDIO|VIDEO|LIGHTING|RECORDING|REQUIRED EQUIPMENT|REQUIRED TOOLS|SETUP SUMMARY|CHECKPOINT|TROUBLESHOOTING)$/i;
   const readPage=async n=>{
    const page=await pdf.getPage(n),content=await page.getTextContent(),width=page.view[2]-page.view[0],height=page.view[3]-page.view[1];
-   const raw=content.items.filter(x=>x.str&&x.str.trim()).map(x=>({text:clean(x.str),x:x.transform[4]-page.view[0],y:x.transform[5]-page.view[1],size:Math.hypot(x.transform[0]||0,x.transform[1]||0)||12})).filter(x=>x.text);
+   const raw=content.items.filter(x=>x.str&&x.str.trim()).map(x=>({text:clean(x.str),x:x.transform[4]-page.view[0],y:x.transform[5]-page.view[1],w:x.width||0,size:Math.hypot(x.transform[0]||0,x.transform[1]||0)||12})).filter(x=>x.text);
    raw.sort((a,b)=>b.y-a.y||a.x-b.x);
-   const rows=[];
+   const yRows=[];
    for(const item of raw){
-    let row=rows.find(r=>Math.abs(r.y-item.y)<3.4&&Math.abs(r.x-item.x)<Math.max(150,width*.3));
-    if(!row){row={y:item.y,items:[]};rows.push(row)}
+    let row=yRows.find(r=>Math.abs(r.y-item.y)<3.4);
+    if(!row){row={y:item.y,items:[]};yRows.push(row)}
     row.items.push(item);row.y=(row.y*(row.items.length-1)+item.y)/row.items.length;
    }
-   return {page,width,height,rows:rows.sort((a,b)=>b.y-a.y).map(r=>{
+   const rows=yRows.map(r=>{
     r.items.sort((a,b)=>a.x-b.x);
-    const left=[],right=[];
-    r.items.forEach(x=>(x.x>width*.48?right:left).push(x));
+    const segments=[];let segment=[],rightEdge=-Infinity;
+    for(const item of r.items){
+     if(segment.length&&item.x-rightEdge>34){segments.push(segment);segment=[];rightEdge=-Infinity}
+     segment.push(item);rightEdge=Math.max(rightEdge,item.x+item.w);
+    }
+    if(segment.length)segments.push(segment);
+    const left=segments.filter(a=>a[0].x<=width*.48).flat();
+    const right=segments.filter(a=>a[0].x>width*.48).flat();
     return {y:r.y,left:clean(left.map(x=>x.text).join(' ')),right:clean(right.map(x=>x.text).join(' ')),size:Math.max(...r.items.map(x=>x.size))};
-   })};
+   });
+   return {page,width,height,rows:rows.sort((a,b)=>b.y-a.y)};
   };
   const sectionData=(rows,side='left')=>{
    const sections=[];let active=null;
