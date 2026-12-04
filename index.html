@@ -840,7 +840,7 @@ function openCitationDialog(editor,savedRange){
  document.body.appendChild(overlay);
  (current?url:title).focus();
 }
-function cleanHtml(input){const doc=new DOMParser().parseFromString('<div>'+String(input||'')+'</div>','text/html');const allowed=new Set(['B','STRONG','I','EM','U','S','STRIKE','DEL','UL','OL','LI','P','DIV','BR','KBD','H1','H2','H3','MARK','SPAN','A','SUP']);function walk(node){if(node.nodeType===3)return esc(node.textContent);if(node.nodeType!==1)return '';let inside=Array.from(node.childNodes).map(walk).join('');let tag=node.tagName.toLowerCase();return allowed.has(node.tagName)?(tag==='sup'&&node.hasAttribute('data-source-id')?citationMarkup(node.getAttribute('data-source-id')):tag==='a'?(()=>{const href=safeDocumentLink(node.getAttribute('href'));return href?`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inside}</a>`:inside})():tag==='mark'?`<mark class="note-${['caution','danger','success'].find(v=>node.classList.contains('note-'+v))||'info'}">${inside}</mark>`:tag==='span'&&node.classList.contains('menu-path')?`<span class="menu-path">${inside}</span>`:tag==='ol'&&node.getAttribute('type')==='A'?`<ol type="A">${inside}</ol>`:`<${tag}>${inside}</${tag}>`):inside}const out=Array.from(doc.body.firstChild.childNodes).map(walk).join('');return out.replace(/(?:<br><\/br>)/gi,'<br>').replace(/(?:<br>\s*){3,}/gi,'<br><br>').replace(/<(p|div)>\s*(?:<br\s*\/?>|&nbsp;|\s)*<\/\1>/gi,'')}
+function cleanHtml(input){const doc=new DOMParser().parseFromString('<div>'+String(input||'')+'</div>','text/html');const allowed=new Set(['B','STRONG','I','EM','U','S','STRIKE','DEL','UL','OL','LI','P','DIV','BR','KBD','H1','H2','H3','MARK','SPAN','A','SUP']);function walk(node){if(node.nodeType===3)return esc(node.textContent);if(node.nodeType!==1)return '';let inside=Array.from(node.childNodes).map(walk).join('');let tag=node.tagName.toLowerCase();return allowed.has(node.tagName)?(tag==='sup'&&node.hasAttribute('data-source-id')?citationMarkup(node.getAttribute('data-source-id')):tag==='a'?(()=>{const href=safeDocumentLink(node.getAttribute('href'));return href?`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inside}</a>`:inside})():tag==='mark'?`<mark class="note-${['caution','danger','success'].find(v=>node.classList.contains('note-'+v))||'info'}">${inside}</mark>`:tag==='span'&&node.classList.contains('menu-path')?`<span class="menu-path">${inside}</span>`:tag==='ul'&&node.classList.contains('task-list')?`<ul class="task-list">${inside}</ul>`:tag==='li'&&node.classList.contains('task-checked')?`<li class="task-checked">${inside}</li>`:tag==='ol'&&node.getAttribute('type')==='A'?`<ol type="A">${inside}</ol>`:`<${tag}>${inside}</${tag}>`):inside}const out=Array.from(doc.body.firstChild.childNodes).map(walk).join('');return out.replace(/(?:<br><\/br>)/gi,'<br>').replace(/(?:<br>\s*){3,}/gi,'<br><br>').replace(/<(p|div)>\s*(?:<br\s*\/?>|&nbsp;|\s)*<\/\1>/gi,'')}
 function richField(b,key,label){return `<div class="field"><label>${esc(label)}</label><div class="rich-toolbar"><button type="button" data-cmd="bold" title="Bold (⌘/Ctrl+B)"><b>B</b></button><button type="button" data-cmd="italic" title="Italic (⌘/Ctrl+I)"><i>I</i></button><button type="button" data-cmd="underline" title="Underline (⌘/Ctrl+U)"><u>U</u></button><button type="button" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button><button type="button" data-cmd="link" title="Insert or edit link (⌘/Ctrl+K)">🔗 Link</button><button type="button" data-cmd="unlink" title="Remove link">Unlink</button><button type="button" data-cmd="removeFormat" title="Clear formatting">Clear</button><button type="button" data-cmd="citation" title="Insert source reference">¹ Citation</button><button type="button" data-cmd="insertUnorderedList" title="Bullets">• List</button><button type="button" data-cmd="insertOrderedList" title="Numbered list">1. List</button><button type="button" data-cmd="insertAlphaList" title="Lettered list (A, B, C)">A. List</button><button type="button" data-cmd="indent" title="Nest selected list item (Tab)">→ Indent</button><button type="button" data-cmd="outdent" title="Move list item up a level (Shift+Tab)">← Outdent</button><button type="button" data-cmd="formatBlock" data-value="p" title="Normal paragraph">Normal</button><button type="button" data-cmd="formatBlock" data-value="h1" title="Heading 1">H1</button><button type="button" data-cmd="formatBlock" data-value="h2" title="Heading 2">H2</button><button type="button" data-cmd="formatBlock" data-value="h3" title="Heading 3">H3</button><button type="button" data-cmd="shortcut" title="Style selected text as a keyboard key or website button">⌘ Button</button><button type="button" data-cmd="menupath" title="Format a selected menu/file path">› Path</button><button type="button" data-cmd="inlinenote" data-level="info" title="Format selected text as an information note">ⓘ Info</button><button type="button" data-cmd="inlinenote" data-level="caution" title="Format selected text as a caution">⚠ Caution</button><button type="button" data-cmd="inlinenote" data-level="danger" title="Format selected text as a danger warning">⛔ Danger</button><button type="button" data-cmd="inlinenote" data-level="success" title="Format selected text as a success note">✓ Success</button></div><div class="rich-edit" contenteditable="true" data-rich="${key}" role="textbox" aria-label="${esc(label)}">${b[key+'Html']?cleanHtml(b[key+'Html']):esc(b[key]||'').replace(/\n/g,'<br>')}</div></div>`}
 function imageSlot(b){const ratios={'auto':'auto','square':'1 / 1','landscape':'4 / 3','wide':'16 / 9','portrait':'3 / 4'};const ratio=ratios[b.cropRatio]||'4 / 3';const x=Math.max(0,Math.min(100,Number(b.cropX??50))),y=Math.max(0,Math.min(100,Number(b.cropY??50)));return b.image?`<div class="crop-frame" style="aspect-ratio:${ratio}"><img class="stepimg" src="${b.image}" alt="Step image" style="--crop-x:${x}%;--crop-y:${y}%;object-position:var(--crop-x) var(--crop-y)"></div>`:`<div class="image-placeholder">＋<br>Upload a screenshot</div>`}
 function checklistEntries(b){
@@ -1005,7 +1005,7 @@ function insertListSoftReturn(e,editor){
   editor.dispatchEvent(new Event('input',{bubbles:true}));return true;
  }
  function exitTaskListItem(e,node,item){
-  const list=item.closest('ul.task-list');if(!list||item.textContent.replace(/\\u00a0/g,' ').trim())return false;
+  const list=item.closest('ul.task-list');if(!list||item.textContent.replace(/\u00a0/g,' ').trim())return false;
   e.preventDefault();e.stopPropagation();const p=document.createElement('p');p.innerHTML='<br>';
   if(list.children.length===1)list.replaceWith(p);else{item.remove();list.insertAdjacentElement('afterend',p)}
   const range=document.createRange();range.setStart(p,0);range.collapse(true);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);node.focus();node.dispatchEvent(new Event('input',{bubbles:true}));return true
@@ -1642,7 +1642,7 @@ let studioRange=null;
   const commands=['bold','italic','underline','strikeThrough','insertUnorderedList','insertOrderedList','insertAlphaList','checklist'];
   const state={};
   for(const cmd of commands){
-   try{state[cmd]=Boolean(editor&&sel?.rangeCount&&editor.contains(sel.anchorNode)&&document.queryCommandState(cmd))}catch{state[cmd]=false}
+   try{state[cmd]=cmd==='checklist'?Boolean(editor&&(anchor?.nodeType===1?anchor:anchor?.parentElement)?.closest?.('ul.task-list')):Boolean(editor&&sel?.rangeCount&&editor.contains(sel.anchorNode)&&document.queryCommandState(cmd))}catch{state[cmd]=false}
   }
   document.querySelectorAll('[data-topcmd],[data-cmd]').forEach(btn=>{
    const cmd=btn.dataset.topcmd||btn.dataset.cmd;
@@ -1669,7 +1669,7 @@ let studioRange=null;
  if(cmd==='checklist'){
   const anchor=sel.anchorNode,element=anchor?.nodeType===1?anchor:anchor?.parentElement,existing=element?.closest?.('ul.task-list');
   if(existing){existing.classList.remove('task-list');editor.dispatchEvent(new Event('input',{bubbles:true}));syncFormattingButtons();return}
-  const lines=selected.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+  const lines=selected.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   const html=lines.length?'<ul class="task-list">'+lines.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<ul class="task-list"><li><br></li></ul>';
   document.execCommand('insertHTML',false,html);editor.dispatchEvent(new Event('input',{bubbles:true}));syncFormattingButtons();return
  }
@@ -1686,7 +1686,7 @@ function migrateLegacyChecklists(blocks){
  for(let i=0;i<blocks.length;i++){const b=blocks[i];if(b.type==='layout'){for(const c of b.cells||[])migrateLegacyChecklists(c.blocks||[]);continue}if(b.type!=='checklist')continue;
  const entries=checklistEntries(b),parts=[];if(String(b.title||'').trim())parts.push('<h3>'+cleanHtml(b.title)+'</h3>');let items=[];
  const flush=()=>{if(items.length){parts.push('<ul class="task-list">'+items.map(x=>'<li>'+cleanHtml(x.textHtml||x.text||'')+'</li>').join('')+'</ul>');items=[]}};
- entries.forEach(x=>{if(x.kind==='heading'){flush();parts.push('<h3>'+cleanHtml(x.textHtml||x.text||'')+'</h3>')}else items.push(x)});flush();b.type='paragraph';b.textHtml=parts.join('');b.text=entries.map(x=>x.text||'').join('\\n');delete b.entries;delete b.columns;delete b.inlineTitle;delete b.title;
+ entries.forEach(x=>{if(x.kind==='heading'){flush();parts.push('<h3>'+cleanHtml(x.textHtml||x.text||'')+'</h3>')}else items.push(x)});flush();b.type='paragraph';b.textHtml=parts.join('');b.text=entries.map(x=>x.text||'').join('\n');delete b.entries;delete b.columns;delete b.inlineTitle;delete b.title;
  }
 }
 function editGuide(id){
@@ -1696,7 +1696,7 @@ function editGuide(id){
  const inlineTools=[
   ['bold','B','Bold (⌘/Ctrl+B)'],['italic','I','Italic (⌘/Ctrl+I)'],
   ['underline','U','Underline (⌘/Ctrl+U)'],['link','🔗','Insert link (⌘/Ctrl+K)'],
-  ['insertUnorderedList','•','Bulleted list'],['insertOrderedList','1.','Numbered list'],['insertAlphaList','A.','Lettered list (A, B, C)'],['checklist','☑','Checklist']
+  ['insertUnorderedList','•','Bulleted list'],['insertOrderedList','1.','Numbered list'],['insertAlphaList','A.','Lettered list (A, B, C)'],['checklist','☑ Checklist','Checklist']
  ];
  const extraTools=[
   ['strikeThrough','S̶','Strikethrough'],['unlink','Unlink','Remove hyperlink'],
