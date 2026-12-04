@@ -742,6 +742,31 @@ html,body,.studio-canvas,#papers{overflow-anchor:none}
  margin:0!important;line-height:1.5!important;
 }
 
+
+/* Final type scale: clear hierarchy without making every heading equally bold. */
+#papers .paper-title{
+ font-weight:600!important;
+}
+#papers .paperhead .paper-title{
+ font-weight:600!important;
+}
+#papers .block h4,
+#papers .block .checksection{
+ font-weight:650!important;
+}
+#papers .rich-output strong,
+#papers .live-edit strong,
+#inspector .rich-edit strong{
+ font-weight:650;
+}
+#papers .rich-output h1,#papers .live-edit h1,#inspector .rich-edit h1{font-weight:650!important}
+#papers .rich-output h2,#papers .live-edit h2,#inspector .rich-edit h2{font-weight:600!important}
+#papers .rich-output h3,#papers .live-edit h3,#inspector .rich-edit h3{font-weight:550!important}
+#papers .rich-output h4,#papers .live-edit h4,#inspector .rich-edit h4{font-weight:500!important}
+@media print{
+ #papers .paper-title,#papers .paperhead .paper-title{font-weight:600!important}
+}
+
 </style></head><body>
 <div id="app"></div><div class="toast" id="toast"></div>
 <script>
