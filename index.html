@@ -724,6 +724,24 @@ html,body,.studio-canvas,#papers{overflow-anchor:none}
 .freeform-menu-label{padding:5px 10px 7px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#81909a;font-weight:700}
 .freeform-menu-divider{height:1px;background:#e8edef;margin:4px 2px}
 .freeform-menu-hint{font-size:10px;color:#87949b;padding:5px 10px}
+
+/* Compact rich-text checklists: remove the vertical margins from every row.
+   The general rich-text rhythm above intentionally spaces paragraphs/lists;
+   task lists are the exception and should behave like consecutive soft returns. */
+.rich-output .task-list,.rich-edit .task-list,.live-edit .task-list{
+ display:flex!important;flex-direction:column!important;row-gap:0!important;
+ margin:0!important;padding:0!important;
+}
+.rich-output .task-list>.task-item,.rich-edit .task-list>.task-item,.live-edit .task-list>.task-item,
+.rich-output ul.task-list>li,.rich-edit ul.task-list>li,.live-edit ul.task-list>li{
+ display:block!important;min-height:0!important;line-height:1.2!important;
+ margin:0!important;margin-block:0!important;padding-top:0!important;padding-bottom:0!important;
+}
+.rich-output .task-item>p,.rich-edit .task-item>p,.live-edit .task-item>p,
+.rich-output ul.task-list>li>p,.rich-edit ul.task-list>li>p,.live-edit ul.task-list>li>p{
+ margin:0!important;line-height:1.2!important;
+}
+
 </style></head><body>
 <div id="app"></div><div class="toast" id="toast"></div>
 <script>
