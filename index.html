@@ -1008,6 +1008,17 @@ function bindFreeformControls(){
   if(el.dataset.freeformBound)return;el.dataset.freeformBound='1';const b=findBlock(el.dataset.id);if(!b)return;
   const move=document.createElement('button');move.type='button';move.className='freeform-move';move.title='Drag to move';move.setAttribute('aria-label','Drag to move');move.textContent='⠿';el.appendChild(move);
   const resize=document.createElement('button');resize.type='button';resize.className='freeform-resize';resize.title='Drag to resize';resize.setAttribute('aria-label','Drag to resize');el.appendChild(resize);
+  // Make the module perimeter a reliable selection target, even when its
+  // move/resize handles are hidden or the content inside it is interactive.
+  el.addEventListener('pointerdown',ev=>{
+   if(ev.target.closest('.freeform-move,.freeform-resize,button,input,textarea,select,[contenteditable="true"]'))return;
+   const r=el.getBoundingClientRect(),edge=12,x=ev.clientX-r.left,y=ev.clientY-r.top;
+   const onEdge=x<=edge||y<=edge||r.width-x<=edge||r.height-y<=edge;
+   if(!onEdge)return;
+   if(ev.shiftKey){if(selectedIds.has(b.id))selectedIds.delete(b.id);else selectedIds.add(b.id);selected=selectedIds.values().next().value||null}
+   else{selectedIds=new Set([b.id]);selected=b.id}
+   syncFreeformSelection();
+  },true);
   el.addEventListener('click',ev=>{if(ev.target.closest('button,input,textarea,[contenteditable="true"]'))return;if(ev.shiftKey){ev.stopPropagation();if(selectedIds.has(b.id))selectedIds.delete(b.id);else selectedIds.add(b.id);selected=selectedIds.values().next().value||null;syncFreeformSelection();return}selectedIds=new Set([b.id]);selected=b.id;syncFreeformSelection()});
   el.addEventListener('contextmenu',showFreeformMenu);
   const begin=(ev,mode)=>{ev.preventDefault();ev.stopPropagation();if(!selectedIds.has(b.id)){selectedIds=new Set([b.id]);selected=b.id}syncFreeformSelection();const ids=mode==='move'?[...selectedIds]:[b.id],nodes=ids.map(id=>({b:findBlock(id),el:document.querySelector('.freeform-block[data-id="'+id+'"]')})).filter(v=>v.b&&v.el),sx=ev.clientX,sy=ev.clientY;
