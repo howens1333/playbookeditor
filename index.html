@@ -568,12 +568,13 @@ html,body,.studio-canvas,#papers{overflow-anchor:none}
  #papers .paperfooter{left:48px!important;right:48px!important;bottom:35px!important;width:720px!important}
  #papers .paper-title{font-size:32px!important;line-height:1.2!important}
 }
-/* Rich-text heading hierarchy, identical in the editor and printed PDF. */
-#papers .rich-output h1,#papers .live-edit h1,#inspector .rich-edit h1{font-size:25px!important;font-weight:750;line-height:1.23;color:var(--blue);margin:16px 0 8px!important;letter-spacing:-.5px}
-#papers .rich-output h2,#papers .live-edit h2,#inspector .rich-edit h2{font-size:19px!important;font-weight:725;line-height:1.28;color:var(--blue);margin:13px 0 7px!important}
-#papers .rich-output h3,#papers .live-edit h3,#inspector .rich-edit h3{font-size:15px!important;font-weight:700;line-height:1.35;color:var(--blue);margin:11px 0 5px!important}
-#papers .rich-output :is(h1,h2,h3):first-child,#inspector .rich-edit :is(h1,h2,h3):first-child{margin-top:0!important}
-@media print{#papers .rich-output :is(h1,h2,h3){break-after:avoid;page-break-after:avoid}}
+/* Unified document typography: title leads by size, while heading weights step down by level. */
+#papers .rich-output h1,#papers .live-edit h1,#inspector .rich-edit h1{font-size:25px!important;font-weight:650!important;line-height:1.23!important;color:var(--blue)!important;margin:16px 0 8px!important;letter-spacing:-.5px!important}
+#papers .rich-output h2,#papers .live-edit h2,#inspector .rich-edit h2{font-size:19px!important;font-weight:600!important;line-height:1.28!important;color:var(--blue)!important;margin:13px 0 7px!important;letter-spacing:-.2px!important}
+#papers .rich-output h3,#papers .live-edit h3,#inspector .rich-edit h3{font-size:15px!important;font-weight:550!important;line-height:1.35!important;color:var(--blue)!important;margin:11px 0 5px!important;letter-spacing:-.1px!important}
+#papers .rich-output h4,#papers .live-edit h4,#inspector .rich-edit h4{font-size:13px!important;font-weight:500!important;line-height:1.4!important;color:#294b5d!important;margin:9px 0 4px!important;letter-spacing:-.2px!important}
+#papers .rich-output :is(h1,h2,h3,h4):first-child,#inspector .rich-edit :is(h1,h2,h3,h4):first-child{margin-top:0!important}
+@media print{#papers .rich-output :is(h1,h2,h3,h4){break-after:avoid;page-break-after:avoid}}
 /* Compact inline formatting toolbar; advanced commands live in small dropdowns. */
 .studio-float-format{overflow:visible!important;max-width:min(94vw,520px);padding:5px!important;gap:2px!important}
 .studio-float-format .format-action{padding:5px 8px;min-height:30px;font-size:12px}
@@ -691,17 +692,10 @@ html,body,.studio-canvas,#papers{overflow-anchor:none}
  .checklist-insert,.checklist-plus,.checklist-insert-menu{display:none!important}
 }
 
-/* Refined checklist alignment and semantic H4 heading. */
+/* Checklist text begins on the same alignment line as ordinary paragraph text. */
 #papers .rich-output ul.task-list>li,
 #papers .live-edit ul.task-list>li,
 #inspector .rich-edit ul.task-list>li{padding-left:16px!important}
-#papers .rich-output h4,#papers .live-edit h4,#inspector .rich-edit h4{
- color:#294b5d!important;font-size:13px!important;font-weight:500!important;
- letter-spacing:-.2px!important;line-height:1.4!important;margin:9px 0 4px!important
-}
-#papers .rich-output h4:first-child,#inspector .rich-edit h4:first-child{margin-top:0!important}
-#papers .paperhead .paper-title{font-weight:550!important}
-@media print{#papers .paperhead .paper-title{font-weight:550!important}}
 </style></head><body>
 <div id="app"></div><div class="toast" id="toast"></div>
 <script>
