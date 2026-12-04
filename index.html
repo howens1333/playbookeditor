@@ -708,6 +708,16 @@ html,body,.studio-canvas,#papers{overflow-anchor:none}
 #papers .freeform-move{right:7px;top:7px;cursor:move;font-size:17px;touch-action:none}
 #papers .freeform-resize{right:-7px;bottom:-7px;width:16px;height:16px;border-radius:4px;cursor:nwse-resize;touch-action:none;background:#177da1;border:2px solid #fff;box-shadow:0 0 0 1px #177da1}
 @media print{#papers .paperbody.freeform-page{position:absolute!important;left:.5in!important;right:.5in!important;top:1.15in!important;bottom:.79in!important;height:8.26in!important;min-height:8.26in!important;overflow:hidden!important}#papers .freeform-move,#papers .freeform-resize{display:none!important}}
+
+/* Multi-selection, snapping and alignment context menu. */
+#papers .freeform-block.active{outline:2px solid #2688aa!important;outline-offset:2px}
+#papers .freeform-block.active .freeform-move{display:grid}
+.freeform-context-menu{position:fixed;z-index:9999;min-width:220px;padding:7px;background:#fff;border:1px solid #dce4e8;border-radius:11px;box-shadow:0 12px 34px #1e344226;display:flex;flex-direction:column;gap:2px}
+.freeform-context-menu button{border:0;background:transparent;text-align:left;border-radius:6px;padding:8px 10px;color:#34454e;font-size:12px;cursor:pointer}
+.freeform-context-menu button:hover{background:#edf6fa;color:#126d8c}
+.freeform-menu-label{padding:5px 10px 7px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#81909a;font-weight:700}
+.freeform-menu-divider{height:1px;background:#e8edef;margin:4px 2px}
+.freeform-menu-hint{font-size:10px;color:#87949b;padding:5px 10px}
 </style></head><body>
 <div id="app"></div><div class="toast" id="toast"></div>
 <script>
@@ -723,7 +733,7 @@ const MODULE_GROUPS=[
 const sampleBlocks=[{type:'setup',tools:'Recording Mac\nBooth iPad\nREAPER\nAudacity\nSubsplash',summary:'Create a new project file in REAPER, record the service, then edit the audio and upload it to the appropriate week.',duration:'8 minutes'},{type:'image',text:'Go to the Recording Mac and open REAPER.',note:'It is pinned to the dock if it is not already open.',side:'right',ratio:'50'},{type:'image',text:'When you open it, you should see the REAPER recording template.',note:'If it is blank, open the saved project template.',side:'right',ratio:'50'},{type:'text',text:'Prepare a new project file for the recording.\nSave the new version and ensure the previous recording is not overwritten.'},{type:'checkpoint',text:'The recording project is prepared and ready for the service.'}].map(b=>({...b,id:uid()}));
 const newGuide=(name='Untitled Guide',example=false)=>({id:uid(),title:name,footer:'Version 1.0 | Revised '+new Date().toLocaleDateString('en-US',{month:'short',year:'numeric'}),accent:'#177da1',logo:'',headerMode:'first',defaultContainerStyle:'card',blocks:example?clone(sampleBlocks):[],updated:Date.now()});
 let db=null,guides=[],guide=null,selected=null,view='home',editorPanel='properties',saveTimer=null,dragId=null;
-let undoStack=[],redoStack=[],historyFocusCaptured=false;
+let undoStack=[],redoStack=[],historyFocusCaptured=false,selectedIds=new Set();
 function syncHistoryButtons(){const undoButton=$('#undoAction'),redoButton=$('#redoAction');if(undoButton)undoButton.disabled=!undoStack.length;if(redoButton)redoButton.disabled=!redoStack.length}
 function historySnapshot(){return guide?JSON.stringify(guide):null}
 function recordUndo(){if(!guide)return;const snapshot=historySnapshot();if(undoStack[undoStack.length-1]!==snapshot){undoStack.push(snapshot);if(undoStack.length>40)undoStack.shift()}redoStack=[];syncHistoryButtons()}
@@ -948,14 +958,49 @@ function renderFreeformPages(){
  const rendered=pages.map(items=>{let cursor=0;return items.map(b=>{if(!Number.isFinite(Number(b.x)))b.x=0;if(!Number.isFinite(Number(b.y)))b.y=cursor;if(!Number.isFinite(Number(b.w)))b.w=720;measure.innerHTML=renderBlock(b,0);const natural=Math.max(28,measure.firstElementChild?.getBoundingClientRect().height||48);if(!Number.isFinite(Number(b.h)))b.h=natural;cursor=Math.max(cursor,Number(b.y)+Number(b.h)+14);return renderBlock(b,0)}).join('')});
  measure.remove();const canvas=$('#papers');canvas.innerHTML=rendered.map((html,i)=>pageHtml([html],i+1,rendered.length,titles[i])).join('');canvas.querySelectorAll('.paperbody').forEach(x=>x.classList.add('freeform-page'));bindBlocks();bindFreeformControls();$('#pagecount').textContent=pages.length+' page'+(pages.length===1?'':'s');if($('#pagesPanel')&&!$('#pagesPanel').hidden)renderPagesPanel();
 }
+function syncFreeformSelection(){
+ document.querySelectorAll('#papers .freeform-block').forEach(el=>el.classList.toggle('active',selectedIds.has(el.dataset.id)));
+}
+function freeformAlign(action){
+ const ids=[...selectedIds].filter(id=>findBlock(id)),items=ids.map(id=>({id,b:findBlock(id)}));if(items.length<2){toast('Select at least two components');return}
+ const boxes=items.map(({b})=>({b,x:Number(b.x)||0,y:Number(b.y)||0,w:Number(b.w)||100,h:Number(b.h)||40}));
+ const left=Math.min(...boxes.map(v=>v.x)),right=Math.max(...boxes.map(v=>v.x+v.w)),top=Math.min(...boxes.map(v=>v.y)),bottom=Math.max(...boxes.map(v=>v.y+v.h));
+ recordUndo();
+ boxes.forEach(v=>{if(action==='left')v.b.x=left;else if(action==='centerX')v.b.x=(left+right)/2-v.w/2;else if(action==='right')v.b.x=right-v.w;else if(action==='top')v.b.y=top;else if(action==='centerY')v.b.y=(top+bottom)/2-v.h/2;else if(action==='bottom')v.b.y=bottom-v.h});
+ scheduleRender();fitPages();
+}
+function showFreeformMenu(e){
+ e.preventDefault();e.stopPropagation();const el=e.currentTarget,id=el.dataset.id;
+ if(!selectedIds.has(id)){selectedIds=new Set([id]);selected=id;syncFreeformSelection()}
+ document.querySelector('#freeformContextMenu')?.remove();
+ const menu=document.createElement('div');menu.id='freeformContextMenu';menu.className='freeform-context-menu';
+ menu.innerHTML='<div class="freeform-menu-label">Align components</div><button data-align="left">Align left edges</button><button data-align="centerX">Center horizontally</button><button data-align="right">Align right edges</button><div class="freeform-menu-divider"></div><button data-align="top">Align top edges</button><button data-align="centerY">Center vertically</button><button data-align="bottom">Align bottom edges</button><div class="freeform-menu-divider"></div><div class="freeform-menu-hint">'+selectedIds.size+' selected · Shift-click to add</div>';
+ document.body.appendChild(menu);menu.style.left=Math.min(e.clientX,innerWidth-menu.offsetWidth-10)+'px';menu.style.top=Math.min(e.clientY,innerHeight-menu.offsetHeight-10)+'px';
+ menu.querySelectorAll('[data-align]').forEach(btn=>btn.addEventListener('click',()=>{freeformAlign(btn.dataset.align);menu.remove()}));
+ const close=ev=>{if(!menu.contains(ev.target)){menu.remove();document.removeEventListener('pointerdown',close,true)}};setTimeout(()=>document.addEventListener('pointerdown',close,true),0);
+}
 function bindFreeformControls(){
- document.querySelectorAll('#papers .freeform-block').forEach(el=>{if(el.querySelector('.freeform-move'))return;const b=findBlock(el.dataset.id);if(!b)return;
+ document.querySelectorAll('#papers .freeform-block').forEach(el=>{
+  if(el.dataset.freeformBound)return;el.dataset.freeformBound='1';const b=findBlock(el.dataset.id);if(!b)return;
   const move=document.createElement('button');move.type='button';move.className='freeform-move';move.title='Drag to move';move.setAttribute('aria-label','Drag to move');move.textContent='⠿';el.appendChild(move);
   const resize=document.createElement('button');resize.type='button';resize.className='freeform-resize';resize.title='Drag to resize';resize.setAttribute('aria-label','Drag to resize');el.appendChild(resize);
-  const begin=(ev,mode)=>{ev.preventDefault();ev.stopPropagation();selected=b.id;document.querySelectorAll('.block').forEach(x=>x.classList.toggle('active',x===el));const sx=ev.clientX,sy=ev.clientY,start={x:Number(b.x)||0,y:Number(b.y)||0,w:Number(b.w)||el.offsetWidth,h:Number(b.h)||el.offsetHeight};const moveEv=e=>{const dx=e.clientX-sx,dy=e.clientY-sy;if(mode==='move'){b.x=Math.max(0,Math.min(720-start.w,start.x+dx));b.y=Math.max(0,start.y+dy);el.style.left=b.x+'px';el.style.top=b.y+'px'}else{b.w=Math.max(80,Math.min(720-start.x,start.w+dx));b.h=Math.max(32,start.h+dy);el.style.width=b.w+'px';el.style.minHeight=b.h+'px'}};const end=()=>{window.removeEventListener('pointermove',moveEv);scheduleRender()};window.addEventListener('pointermove',moveEv);window.addEventListener('pointerup',end,{once:true})};
+  el.addEventListener('click',ev=>{if(ev.target.closest('button,input,textarea,[contenteditable="true"]'))return;if(ev.shiftKey){ev.stopPropagation();if(selectedIds.has(b.id))selectedIds.delete(b.id);else selectedIds.add(b.id);selected=selectedIds.values().next().value||null;syncFreeformSelection();return}selectedIds=new Set([b.id]);selected=b.id;syncFreeformSelection()});
+  el.addEventListener('contextmenu',showFreeformMenu);
+  const begin=(ev,mode)=>{ev.preventDefault();ev.stopPropagation();if(!selectedIds.has(b.id)){selectedIds=new Set([b.id]);selected=b.id}syncFreeformSelection();const ids=mode==='move'?[...selectedIds]:[b.id],nodes=ids.map(id=>({b:findBlock(id),el:document.querySelector('.freeform-block[data-id="'+id+'"]')})).filter(v=>v.b&&v.el),sx=ev.clientX,sy=ev.clientY;
+   const starts=nodes.map(v=>({b:v.b,el:v.el,x:Number(v.b.x)||0,y:Number(v.b.y)||0,w:Number(v.b.w)||v.el.offsetWidth,h:Number(v.b.h)||v.el.offsetHeight}));
+   const moveEv=e=>{let dx=e.clientX-sx,dy=e.clientY-sy;if(mode==='move'&&starts.length){const primary=starts[0],others=[...document.querySelectorAll('.freeform-block')].filter(x=>!ids.includes(x.dataset.id));let x=primary.x+dx,y=primary.y+dy;const snap=8;const snapValue=v=>Math.round(v/snap)*snap;let sxv=snapValue(x),syv=snapValue(y);let guideX=null,guideY=null;const threshold=7;
+    for(const other of others){const r=other.getBoundingClientRect(),page=other.closest('.paperbody').getBoundingClientRect(),ox=r.left-page.left,oy=r.top-page.top,ow=r.width,oh=r.height;for(const [candidate,target] of [[x,ox],[x,ox+ow-primary.w],[x,ox+ow/2-primary.w/2]])if(Math.abs(candidate-target)<threshold){sxv=target;guideX=target;break}for(const [candidate,target] of [[y,oy],[y,oy+oh-primary.h],[y,oy+oh/2-primary.h/2]])if(Math.abs(candidate-target)<threshold){syv=target;guideY=target;break}}
+    dx=sxv-primary.x;dy=syv-primary.y;
+   }
+   starts.forEach(v=>{if(mode==='move'){v.b.x=Math.max(0,v.x+dx);v.b.y=Math.max(0,v.y+dy);v.el.style.left=v.b.x+'px';v.el.style.top=v.b.y+'px'}else{v.b.w=Math.max(80,v.w+dx);v.b.h=Math.max(32,v.h+dy);v.el.style.width=v.b.w+'px';v.el.style.minHeight=v.b.h+'px'}});
+   };
+   const end=()=>{window.removeEventListener('pointermove',moveEv);window.removeEventListener('pointerup',end);scheduleRender()};window.addEventListener('pointermove',moveEv);window.addEventListener('pointerup',end,{once:true});
+  };
   move.addEventListener('pointerdown',e=>begin(e,'move'));resize.addEventListener('pointerdown',e=>begin(e,'resize'));
  });
+ syncFreeformSelection();
 }
+
 function fitPages(){
  if(guide.layoutMode==='freeform'){renderFreeformPages();return}
  const allBlocks=[...guide.blocks,...(citedSources().length?[{type:'source-list'}]:[])],canvas=$('#papers');if(!canvas)return;
