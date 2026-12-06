@@ -852,35 +852,34 @@ html,body,.studio-canvas,#papers{overflow-anchor:none}
 }
 #papers .block:hover:not(.active){border-color:#e7e9eb!important}
 #papers .checklist-entry-text:focus{outline:0!important;outline-offset:0!important}
-#papers .paperhead .paper-title{
-  font-size:36px!important;
-  font-weight:700!important;
-  letter-spacing:-.75px!important;
-  line-height:1.12!important;
-}
-#papers .paperhead .static-logo{
-  flex:0 0 .72in!important;
-  width:.72in!important;
-  min-width:.72in!important;
-  max-width:.72in!important;
-  height:.72in!important;
-  min-height:.72in!important;
-  max-height:.72in!important;
-  object-fit:contain!important;
-}
+
+
+/* Export must use the exact same page geometry as the editor preview. */
 @media print{
-  #papers .checklist-builder{gap:7px!important}
-  #papers .checklist-builder>.checkrow,
-  #papers .checklist-builder>.checkrow .checklist-entry-text{
-    font-size:15px!important;line-height:1.48!important;
+  @page{size:letter;margin:0!important}
+  html,body{width:816px!important;margin:0!important;padding:0!important}
+  #papers{display:block!important;width:816px!important;margin:0!important;padding:0!important;overflow:visible!important}
+  #papers .paper{
+    box-sizing:border-box!important;
+    display:block!important;
+    position:relative!important;
+    width:816px!important;min-width:816px!important;max-width:816px!important;
+    height:1056px!important;min-height:1056px!important;max-height:1056px!important;
+    margin:0!important;padding:0!important;overflow:hidden!important;
+    break-after:page!important;page-break-after:always!important;
   }
-  #papers .checklist-builder>.checkrow .checkmark{
-    border:2px solid #177da1!important;
-    -webkit-print-color-adjust:exact!important;
-    print-color-adjust:exact!important;
+  #papers .paper:last-child{break-after:auto!important;page-break-after:auto!important}
+  #papers .paperhead{left:48px!important;right:48px!important;top:44px!important}
+  #papers .paperbody{
+    position:absolute!important;left:48px!important;right:48px!important;
+    top:110px!important;bottom:76px!important;
+    display:block!important;min-height:0!important;margin:0!important;padding:0!important;
+    overflow:visible!important;
   }
-  #papers .paperhead .paper-title{font-size:36px!important;font-weight:700!important}
-  #papers .paperhead .static-logo{width:.72in!important;height:.72in!important}
+  #papers .paperfooter{
+    position:absolute!important;left:48px!important;right:48px!important;
+    bottom:35px!important;width:auto!important;margin:0!important;padding:0!important;
+  }
 }
 
 </style></head><body>
