@@ -721,11 +721,24 @@ html,body,.studio-canvas,#papers{overflow-anchor:none}
 #papers .rich-output ul.task-list>li:before,
 #papers .live-edit ul.task-list>li:before,
 #inspector .rich-edit ul.task-list>li:before{
- width:14px!important;
- height:14px!important;
+ top:3px!important;
+ width:18px!important;
+ height:18px!important;
  aspect-ratio:1/1!important;
- border-radius:2px!important;
+ border:2px solid #177da1!important;
+ border-radius:5px!important;
+ background:#edf7fb!important;
  box-sizing:border-box!important;
+}
+#papers .rich-output .task-item.task-checked:before,
+#papers .live-edit .task-item.task-checked:before,
+#inspector .rich-edit .task-item.task-checked:before,
+#papers .rich-output ul.task-list>li.task-checked:before,
+#papers .live-edit ul.task-list>li.task-checked:before,
+#inspector .rich-edit ul.task-list>li.task-checked:before{
+ border-color:#177da1!important;
+ background:#177da1!important;
+ color:#fff!important;
 }
 #papers .rich-output ul.task-list>li,
 #papers .live-edit ul.task-list>li,
