@@ -955,6 +955,30 @@ html,body,.studio-canvas,#papers{overflow-anchor:none}
  #papers{display:block!important;width:816px!important;margin:0!important;padding:0!important;overflow:visible!important}
  #papers>.paper{width:816px!important;min-width:816px!important;max-width:816px!important;padding:24px!important;margin:0!important}
 }
+
+/* Final document type sizes: use print units so exported and on-screen pages agree. */
+#papers .paper-title,
+#papers .paperhead .paper-title{
+ font-size:28pt!important;
+}
+#papers .block,
+#papers .block p,
+#papers .block li,
+#papers .block .rich-output,
+#papers .block .rich-output p,
+#papers .block .rich-output li,
+#papers .block .paragraph-body,
+#papers .block .checklist-entry-text,
+#papers .checklist-builder>.checkrow,
+#papers .checklist-builder>.checkrow .checklist-entry-text,
+#papers .checklist-builder>.checksection,
+#papers .block h3,
+#papers .rich-output h3,
+#papers .live-edit h3,
+#inspector .rich-edit h3{
+ font-size:12pt!important;
+}
+
 </style></head><body>
 <div id="app"></div><div class="toast" id="toast"></div>
 <script>
