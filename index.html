@@ -504,7 +504,9 @@ html,body,.studio-canvas,#papers{overflow-anchor:none}
 /* WYSIWYG page geometry. Screen and PDF use the same document coordinates.
    Do not let responsive app layout silently change page typography or padding. */
 @media screen{
- #papers{overflow-x:auto;overflow-y:visible}
+ /* Keep fixed-width letter pages centered in the full editor canvas. */
+ #papers{display:flex;flex-direction:column;align-items:center;width:100%;overflow-x:auto;overflow-y:visible}
+ #papers>.paper{flex:0 0 816px;margin-left:auto!important;margin-right:auto!important}
  #papers .paper{
   box-sizing:border-box!important;
   display:block!important;position:relative!important;
