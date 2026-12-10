@@ -1229,7 +1229,9 @@ const RACK_DEVICE_PRESETS=[
  {id:'blackmagic-cleanswitch',label:'Blackmagic CleanSwitch 12x12',model:'Video router',units:2,kind:'video'},
  {id:'network-switch-24',label:'24-Port Network Switch',model:'Network switch',units:1,kind:'network'}
 ];
+function normalizeRackMounts(b){for(const d of (Array.isArray(b.devices)?b.devices:[])){if(d.mount==='shelf'&&!SHELF_MOUNTABLE_PRESETS.has(d.presetId)){d.mount='rack';d.shelfUid='';const preset=RACK_DEVICE_PRESETS.find(p=>p.id===d.presetId);if(!Number(d.units))d.units=preset?.units||1;}}}
 function rackHtml(b){
+  normalizeRackMounts(b);
  const total=Math.max(4,Math.min(48,Number(b.rackHeight)||24)),devices=Array.isArray(b.devices)?b.devices:[];
  const rackDevices=devices.filter(d=>d.mount!=='shelf'&&Number(d.units)!==0);
  const used=rackDevices.reduce((sum,d)=>sum+Math.max(1,Math.min(12,Number(d.units)||1)),0);
