@@ -1125,6 +1125,106 @@ html,body,.studio-canvas,#papers{overflow-anchor:none}
 .rack-device-model-sennheiser-iem .rack-device-face:before,.rack-device-model-sennheiser-ew100-g3 .rack-device-face:before{left:7%;top:20%;width:34%;height:60%;border:1px solid #b6c0c4;border-radius:3px;background:linear-gradient(180deg,#e5eaec,#d5dde0)}
 .rack-device-model-sennheiser-iem .rack-device-face:after,.rack-device-model-sennheiser-ew100-g3 .rack-device-face:after{left:54%;right:8%;top:24%;height:52%;border:1px solid #b7c1c5;background:linear-gradient(180deg,#e9edef,#d8e0e3)}
 .rack-device-model-sennheiser-asa1 .rack-device-face:before{left:7%;right:7%;top:22%;height:56%;border:1px solid #b7c1c5;background:repeating-linear-gradient(90deg,#d7dfe2 0 2px,transparent 2px 12px),linear-gradient(#e8edef,#dbe2e4)}
+
+
+/* Document layout correction: US Letter with a true 0.5in inset on every edge.
+   Keep the editor and PDF geometry identical; 48 CSS px = 0.5in at 96dpi. */
+#papers>.paper{
+  box-sizing:border-box!important;
+  width:816px!important;min-width:816px!important;max-width:816px!important;
+  height:1056px!important;min-height:1056px!important;max-height:1056px!important;
+  padding:48px!important;
+}
+#papers>.paper .paperhead,
+#papers>.paper .paperbody,
+#papers>.paper .paperfooter{
+  width:100%!important;max-width:100%!important;box-sizing:border-box!important;
+}
+#papers>.paper .paperhead{margin:0 0 20px!important}
+#papers>.paper .paperfooter{padding:18px 0 0!important}
+#papers>.paper .paper-title,
+#papers>.paper .paperhead .paper-title{
+  font-weight:750!important;
+}
+@media print{
+  @page{size:letter;margin:0}
+  html,body,.layout,.canvas-wrap,#papers{
+    width:816px!important;max-width:816px!important;margin:0!important;padding:0!important;
+  }
+  #papers>.paper{
+    width:816px!important;min-width:816px!important;max-width:816px!important;
+    height:1056px!important;min-height:1056px!important;max-height:1056px!important;
+    padding:48px!important;margin:0!important;box-sizing:border-box!important;
+    overflow:hidden!important;break-after:page!important;page-break-after:always!important;
+  }
+  #papers>.paper:last-child{break-after:auto!important;page-break-after:auto!important}
+  #papers>.paper .paperhead{margin:0 0 20px!important;padding:0!important}
+  #papers>.paper .paperfooter{padding:18px 0 0!important}
+}
+
+/* Timeline: restore a clear hierarchy and the compact vertical treatment.
+   Scope everything to the timeline module so other headings are unaffected. */
+#papers .block:has(>.event-timeline)>h4{
+  color:#177da1!important;font-size:17pt!important;font-weight:750!important;
+  line-height:1.2!important;letter-spacing:-.25px!important;
+  margin:0 0 16px!important;
+}
+#papers .event-timeline{
+  display:block!important;width:100%!important;max-width:100%!important;
+  margin:0!important;padding:0!important;overflow:visible!important;
+}
+#papers .event-timeline.vertical .timeline-event{
+  display:block!important;position:relative!important;
+  box-sizing:border-box!important;width:100%!important;min-width:0!important;
+  padding:0 0 15px 27px!important;margin:0!important;
+  break-inside:avoid!important;page-break-inside:avoid!important;
+}
+#papers .event-timeline.vertical .timeline-event:last-child{padding-bottom:0!important}
+#papers .event-timeline.vertical .timeline-event:not(:last-child):before{
+  content:""!important;position:absolute!important;display:block!important;
+  top:12px!important;bottom:-1px!important;left:7px!important;
+  width:0!important;border:0!important;border-left:2px solid #b7d6e3!important;
+}
+#papers .event-timeline .timeline-dot{
+  position:absolute!important;display:block!important;
+  top:4px!important;left:0!important;width:16px!important;height:16px!important;
+  min-width:16px!important;min-height:16px!important;box-sizing:border-box!important;
+  border:4px solid #177da1!important;border-radius:50%!important;background:#fff!important;
+}
+#papers .event-timeline .timeline-body{
+  display:block!important;min-width:0!important;width:100%!important;
+  margin:0!important;padding:0!important;
+}
+#papers .event-timeline .timeline-time{
+  display:block!important;color:#177da1!important;
+  font-size:9pt!important;font-weight:750!important;line-height:1.25!important;
+  margin:0 0 2px!important;
+}
+#papers .event-timeline .timeline-label{
+  display:block!important;color:#24323b!important;
+  font-size:11pt!important;font-weight:750!important;line-height:1.25!important;
+  margin:0 0 3px!important;
+}
+#papers .event-timeline .timeline-description,
+#papers .event-timeline .timeline-description p,
+#papers .event-timeline .timeline-description li{
+  color:#586975!important;font-size:11pt!important;line-height:1.4!important;
+}
+#papers .event-timeline .timeline-description p{margin:2px 0!important}
+#papers .event-timeline .timeline-description p:first-child{margin-top:0!important}
+#papers .event-timeline .timeline-description p:last-child{margin-bottom:0!important}
+#papers .event-timeline.horizontal{
+  display:flex!important;gap:0!important;padding-top:14px!important;overflow:visible!important;
+}
+#papers .event-timeline.horizontal .timeline-event{
+  flex:1 1 0!important;min-width:0!important;padding:24px 10px 0 0!important;
+}
+#papers .event-timeline.horizontal .timeline-dot{top:0!important}
+#papers .event-timeline.horizontal .timeline-event:not(:last-child):before{
+  top:7px!important;bottom:auto!important;left:15px!important;right:0!important;
+  border:0!important;border-top:2px solid #b7d6e3!important;width:auto!important;
+}
+
 </style></head><body>
 <div id="app"></div><div class="toast" id="toast"></div>
 <script>
