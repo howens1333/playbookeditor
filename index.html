@@ -1319,8 +1319,8 @@ html,body,.studio-canvas,#papers{overflow-anchor:none}
 #papers .spl-metric-compact .content-card-body,#papers .spl-metric-compact .content-card-body p{font-size:16px!important;line-height:1.2!important;font-weight:650!important;color:#283740!important;margin:0!important}
 #papers .spl-metric-meta{margin:0 0 8px!important;padding:0!important;border:0!important;background:transparent!important}
 #papers .spl-metric-meta .paragraph-body{display:block!important}
-#papers .spl-sample-meta{display:flex;justify-content:flex-end;align-items:baseline;gap:7px;margin:0!important;color:#7a8991;font-size:10px!important;line-height:1.2}
-#papers .spl-sample-meta strong{color:#52636c;font-size:11px!important;font-weight:650}
+#papers .spl-metric-meta .rich-output p{display:flex;justify-content:flex-end;align-items:baseline;gap:7px;margin:0!important;color:#7a8991;font-size:10px!important;line-height:1.2}
+#papers .spl-metric-meta .rich-output p strong{color:#52636c;font-size:11px!important;font-weight:650}
 #papers .spl-chart{margin:3px 0 8px!important;padding:0!important}
 #papers .spl-chart>b{font-size:13px!important;margin:0 0 2px!important}
 #papers .spl-chart svg{max-height:220px!important}
@@ -2494,7 +2494,7 @@ function splDailyLayoutBlocks(v,points){
  const hero=layout('hero',[metric('Leq',v.leq,'hero'),metric('Peak SPL',v.peak,'hero')]);
  const rowOne=layout('compact',[metric('Minimum SPL',v.minimum),metric('Average SPL',v.average),metric('Median SPL',v.median)]);
  const rowTwo=layout('compact',[metric('Monitoring duration',v.duration),metric('Peak time',v.peakTime),metric('Dynamic range',v.dynamic)]);
- const meta={id:uid(),type:'paragraph',text:'Sample count: '+String(v.samples||'Not available'),textHtml:'<p class="spl-sample-meta"><span>Sample count</span><strong>'+cleanHtml(String(v.samples||'Not available'))+'</strong></p>',containerStyle:'plain',splGenerated:true,splMetricSize:'meta'};
+ const meta={id:uid(),type:'paragraph',text:'Sample count: '+String(v.samples||'Not available'),textHtml:'<p><span>Sample count</span><strong>'+cleanHtml(String(v.samples||'Not available'))+'</strong></p>',containerStyle:'plain',splGenerated:true,splMetricSize:'meta'};
  const chart={id:uid(),type:'spldailychart',points,title:'Sound level over time',containerStyle:'plain',splGenerated:true};
  return [heading,hero,rowOne,rowTwo,meta,chart];
 }
