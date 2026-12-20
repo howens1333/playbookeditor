@@ -1445,9 +1445,9 @@ html,body,.studio-canvas,#papers{overflow-anchor:none}
  height:.6in!important;min-height:0!important;margin:0!important;padding:0!important;
 }
 #papers>.paper>.paperhead .static-logo{
- width:auto!important;min-width:0!important;max-width:none!important;
- height:100%!important;min-height:0!important;max-height:100%!important;
- flex:0 0 auto!important;object-fit:contain!important;
+ width:.4in!important;min-width:.4in!important;max-width:.4in!important;
+ height:.4in!important;min-height:.4in!important;max-height:.4in!important;
+ flex:0 0 .4in!important;object-fit:contain!important;
 }
 #papers>.paper>.paperbody{
  min-height:0!important;margin:0!important;padding:0!important;
@@ -1463,9 +1463,9 @@ html,body,.studio-canvas,#papers{overflow-anchor:none}
  }
  #papers>.paper>.paperhead .paper-title{height:.6in!important;min-height:0!important}
  #papers>.paper>.paperhead .static-logo{
-  width:auto!important;min-width:0!important;max-width:none!important;
-  height:100%!important;min-height:0!important;max-height:100%!important;
-  flex:0 0 auto!important;object-fit:contain!important;
+  width:.4in!important;min-width:.4in!important;max-width:.4in!important;
+  height:.4in!important;min-height:.4in!important;max-height:.4in!important;
+  flex:0 0 .4in!important;object-fit:contain!important;
  }
  #papers>.paper>.paperbody{min-height:0!important;margin:0!important;padding:0!important}
  #papers>.paper>.paperfooter{
@@ -1474,6 +1474,11 @@ html,body,.studio-canvas,#papers{overflow-anchor:none}
  }
 }
 
+
+/* Fixed half-inch page margins for PDF export. */
+@media print{
+ #papers>.paper{padding:48px!important;}
+}
 </style></head><body>
 <div id="app"></div><div class="toast" id="toast"></div>
 <script>
@@ -1766,7 +1771,7 @@ function showPageHeader(num,pageTitle=null){if(pageTitle&&typeof pageTitle==='ob
 function freeformPageWidth(){return guide?.marginMode==='print'?686.4:720}
 function syncMarginModeButtons(){document.querySelectorAll('[data-margin-mode]').forEach(btn=>{const active=btn.dataset.marginMode===(guide?.marginMode||'digital');btn.classList.toggle('active',active);btn.setAttribute('aria-pressed',String(active))})}
 function setMarginMode(mode){if(!guide||!['digital','print'].includes(mode)||mode===(guide.marginMode||'digital'))return;recordUndo();const oldWidth=Number(guide.freeformCanvasWidth)||720;guide.marginMode=mode;const nextWidth=freeformPageWidth();if(guide.layoutMode==='freeform'){const scale=nextWidth/oldWidth;guide.blocks.forEach(b=>{if(b.type==='pagebreak')return;b.x=(Number(b.x)||0)*scale;b.w=(Number(b.w)||oldWidth)*scale;b.x=Math.max(0,Math.min(nextWidth-b.w,b.x))});guide.freeformCanvasWidth=nextWidth}fitPages();scheduleRender();syncMarginModeButtons()}
-function pageHtml(items,num,total=1,pageTitle=null){const title=pageTitle&&typeof pageTitle==='object'?pageTitle.title:guide.title;const owner=pageTitle&&typeof pageTitle==='object'?pageTitle.owner:(num===1?'first':'page-'+num);const printMode=guide.marginMode==='print',bindingLeft=!printMode||num%2===1;const screenLeft=printMode?(bindingLeft?80.6:47):47,screenRight=printMode?(bindingLeft?47:80.6):47,printLeft=printMode?(bindingLeft?81.6:48):48,printRight=printMode?(bindingLeft?48:81.6):48;return `<section class="paper" style="--page-left-padding:${screenLeft}px;--page-right-padding:${screenRight}px;--page-left-print-padding:${printLeft}px;--page-right-print-padding:${printRight}px;--freeform-width:${freeformPageWidth()}px" data-page="${num}">${showPageHeader(num,pageTitle)?paperHeader(title).replace('class="paper-title"','class="paper-title" data-header-owner="'+esc(owner)+'"'):''}<div class="paperbody">${items.join('')}</div>${paperFooter(num,total)}</section>`}
+function pageHtml(items,num,total=1,pageTitle=null){const title=pageTitle&&typeof pageTitle==='object'?pageTitle.title:guide.title;const owner=pageTitle&&typeof pageTitle==='object'?pageTitle.owner:(num===1?'first':'page-'+num);const screenLeft=48,screenRight=48,printLeft=48,printRight=48;return `<section class="paper" style="--page-left-padding:${screenLeft}px;--page-right-padding:${screenRight}px;--page-left-print-padding:${printLeft}px;--page-right-print-padding:${printRight}px;--freeform-width:${freeformPageWidth()}px" data-page="${num}">${showPageHeader(num,pageTitle)?paperHeader(title).replace('class="paper-title"','class="paper-title" data-header-owner="'+esc(owner)+'"'):''}<div class="paperbody">${items.join('')}</div>${paperFooter(num,total)}</section>`}
 function renderFreeformPages(){
  const all=guide.blocks.filter(b=>!b.forceLastPage||b.type==='pagebreak'),pages=[[]],titles=[null];let title=null;
  if(guide.freeformGeometryVersion!==4){const sx=720/672;guide.blocks.forEach(b=>{if(b.type==='pagebreak')return;b.x=Math.max(0,(Number(b.x)||0)*sx);b.w=Math.max(60,(Number(b.w)||672)*sx);b.y=Math.max(0,Number(b.y)||0);b.h=Math.max(24,Math.min(834,Number(b.h)||48));b.x=Math.min(720-b.w,b.x);b.y=Math.min(834-b.h,b.y)});guide.freeformGeometryVersion=4;guide.freeformCanvasWidth=720;scheduleRender();}
