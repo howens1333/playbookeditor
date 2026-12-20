@@ -2347,21 +2347,31 @@ function splDate(value){
 function parseSplReport(csvText){
  const rows=parseSplCsv(csvText);
  if(!rows.length)throw Error('The CSV contains no readable rows.');
- const headers=rows[0].map(splHeader);
- const findHeader=names=>headers.findIndex(h=>names.includes(h));
- const timestampCol=findHeader(['timestamp','date time','datetime','date timestamp']);
- const readingCol=findHeader(['db reading','db reading dba','decibels','decibel','spl','sound level','reading','level db']);
- const summaryCol=findHeader(['summary','statistic','parameter','measurement']);
- const valueCol=findHeader(['value','result']);
- const detected=rows[0].map(v=>String(v??'').trim()||'(empty)').join(' | ');
- if(timestampCol<0||readingCol<0)throw Error('Missing required sample columns. Expected a Timestamp/Date Time column and a dB Reading/Decibels column. Detected headers: '+detected);
+ // Locate the header instead of assuming the first physical row is the header.
+ // Some meter exports prepend blank or informational rows before the tabular section.
+ const aliases={
+  timestamp:['timestamp','date time','datetime','date timestamp','date'],
+  reading:['db reading','db reading dba','db a reading','decibels','decibel','spl','sound level','reading','level db','db'],
+  summary:['summary','statistic','parameter','measurement'],
+  value:['value','result']
+ };
+ let headerIndex=-1,headers=[],timestampCol=-1,readingCol=-1,summaryCol=-1,valueCol=-1;
+ const match=(hs,names)=>hs.findIndex(h=>names.includes(h));
+ for(let i=0;i<Math.min(rows.length,30);i++){
+  const hs=rows[i].map(splHeader),tc=match(hs,aliases.timestamp),rc=match(hs,aliases.reading);
+  if(tc>=0&&rc>=0){headerIndex=i;headers=hs;timestampCol=tc;readingCol=rc;summaryCol=match(hs,aliases.summary);valueCol=match(hs,aliases.value);break}
+ }
+ const headerRow=headerIndex>=0?rows[headerIndex]:rows[0];
+ const detected=headerRow.map(v=>String(v??'').trim()||'(empty)').join(' | ');
+ if(headerIndex<0)throw Error('Missing required sample columns. Could not find a header row containing Timestamp/Date Time and dB Reading/Decibels. Detected first row: '+detected);
  if((summaryCol<0)!==(valueCol<0))throw Error('Incomplete summary columns: both Summary and Value are required when either is present. Detected headers: '+detected);
+ const dataRows=rows.slice(headerIndex+1);
  const summary={};
- if(summaryCol>=0)for(const r of rows.slice(1)){const key=splHeader(r[summaryCol]);const val=String(r[valueCol]??'').trim();if(key&&val)summary[key]=val}
+ if(summaryCol>=0)for(const r of dataRows){const key=splHeader(r[summaryCol]);const val=String(r[valueCol]??'').trim();if(key&&val)summary[key]=val}
  const get=(...labels)=>{for(const label of labels){const value=summary[splHeader(label)];if(value!==undefined&&value!=='')return value}return ''};
  const number=v=>{const cleaned=String(v??'').trim().replace(/,/g,'').replace(/[^\d.+-]/g,'');if(!cleaned)return null;const n=Number(cleaned);return Number.isFinite(n)?n:null};
  const samples=[];
- for(const r of rows.slice(1)){const stamp=splDate(r[timestampCol]),reading=number(r[readingCol]);if(stamp&&reading!==null)samples.push({time:stamp,db:reading})}
+ for(const r of dataRows){const stamp=splDate(r[timestampCol]),reading=number(r[readingCol]);if(stamp&&reading!==null)samples.push({time:stamp,db:reading})}
  if(!samples.length)throw Error('No valid SPL readings were found under the detected Timestamp and dB Reading columns. Check the date/time and numeric reading values.');
  samples.sort((a,b)=>a.time-b.time);
  const first=samples[0],last=samples[samples.length-1];
@@ -2380,7 +2390,7 @@ function parseSplReport(csvText){
  const suppliedMedian=get('Median dB','Median');
  const duration=get('Duration (h:mm:ss)','Duration')||(()=>{const seconds=Math.max(0,Math.round((end-start)/1000)),h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),sec=seconds%60;return [h,m,sec].map(v=>String(v).padStart(2,'0')).join(':')})();
  const sampleCount=get('Sample count','Samples')||String(samples.length);
- const weighting=get('Frequency weighting','Weighting')||String(rows.find(r=>String(r[readingCol]??'').trim()&&String(r[2]??'').trim())?.[2]||'dBA');
+ const weighting=get('Frequency weighting','Weighting')||String(dataRows.find(r=>String(r[readingCol]??'').trim()&&String(r[2]??'').trim())?.[2]||'dBA');
  const fmtTime=d=>d?d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'Not available';
  const fmtDate=d=>d?d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'Unknown date';
  const dateKey=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
@@ -2425,7 +2435,7 @@ async function importSplCsv(event){
  finally{event.target.value=''}
 }
 
-function renderHome(){view='home';document.documentElement.style.removeProperty('--blue');$('#app').innerHTML=`<div class="topbar"><div class="brand"><span class="brand-mark">▤</span>Playbook Studio</div><span class="app-version">v0.5.3</span><div class="spacer"></div><button class="btn" id="importSpl">Import SPL CSV</button><input class="hidden" id="splImport" type="file" accept=".csv,text/csv"><button class="btn" id="importPdf">Import Canva PDF</button><button class="btn" id="import">Import project</button><button class="btn primary" id="new">+ New guide</button><input class="hidden" id="fileImport" type="file" accept=".json,.playbook.json,application/json"><input class="hidden" id="pdfImport" type="file" accept=".pdf,application/pdf"></div><main class="home"><div class="homeheader"><div><h1>Your guides</h1><p>Build clear, consistent instructions. Saved locally in this browser.</p><p class="hint">Moving a Canva guide here? Export it as PDF Standard, then choose Import Canva PDF. Text, steps, checklists and embedded images are converted into editable Playbook modules.</p></div></div><div class="guidegrid" id="guidegrid"></div><p class="hint">Everything is stored on this device. Clearing Safari website data or using private browsing may erase guides—export backups regularly.</p></main>`;const out=$('#guidegrid');out.innerHTML=guides.sort((a,b)=>b.updated-a.updated).map(g=>`<div class="guidecard" data-g="${g.id}"><div class="mini">▤</div><h2>${esc(g.title)}</h2><p>${g.blocks.length} blocks · Version ${esc(g.version)}</p><small>Last edited ${new Date(g.updated).toLocaleDateString()}</small><div class="btnrow"><button class="btn small" data-duplicate="${g.id}">Duplicate</button><button class="btn small" data-remove="${g.id}">Delete</button></div></div>`).join('')||'<div class="empty">No guides yet. Create one to get started.</div>';out.querySelectorAll('.guidecard').forEach(el=>el.onclick=()=>editGuide(el.dataset.g));out.querySelectorAll('[data-duplicate]').forEach(el=>el.onclick=async e=>{e.stopPropagation();const src=guides.find(x=>x.id===el.dataset.duplicate),copy=clone(src);copy.id=uid();copy.title+=' (Copy)';copy.updated=Date.now();await save(copy);guides=await allGuides();renderHome()});out.querySelectorAll('[data-remove]').forEach(el=>el.onclick=async e=>{e.stopPropagation();if(!confirm('Delete this guide from this browser?'))return;await removeGuide(el.dataset.remove);guides=await allGuides();renderHome()});$('#new').onclick=async()=>{const name=prompt('Guide title','Untitled Guide');if(name===null)return;const g=newGuide(name||'Untitled Guide');await save(g);guides=await allGuides();editGuide(g.id)};$('#import').onclick=()=>$('#fileImport').click();$('#fileImport').onchange=importGuide;$('#importPdf').onclick=()=>$('#pdfImport').click();$('#pdfImport').onchange=importPdf;$('#importSpl').onclick=()=>$('#splImport').click();$('#splImport').onchange=importSplCsv}
+function renderHome(){view='home';document.documentElement.style.removeProperty('--blue');$('#app').innerHTML=`<div class="topbar"><div class="brand"><span class="brand-mark">▤</span>Playbook Studio</div><span class="app-version">v0.5.4</span><div class="spacer"></div><button class="btn" id="importSpl">Import SPL CSV</button><input class="hidden" id="splImport" type="file" accept=".csv,text/csv"><button class="btn" id="importPdf">Import Canva PDF</button><button class="btn" id="import">Import project</button><button class="btn primary" id="new">+ New guide</button><input class="hidden" id="fileImport" type="file" accept=".json,.playbook.json,application/json"><input class="hidden" id="pdfImport" type="file" accept=".pdf,application/pdf"></div><main class="home"><div class="homeheader"><div><h1>Your guides</h1><p>Build clear, consistent instructions. Saved locally in this browser.</p><p class="hint">Moving a Canva guide here? Export it as PDF Standard, then choose Import Canva PDF. Text, steps, checklists and embedded images are converted into editable Playbook modules.</p></div></div><div class="guidegrid" id="guidegrid"></div><p class="hint">Everything is stored on this device. Clearing Safari website data or using private browsing may erase guides—export backups regularly.</p></main>`;const out=$('#guidegrid');out.innerHTML=guides.sort((a,b)=>b.updated-a.updated).map(g=>`<div class="guidecard" data-g="${g.id}"><div class="mini">▤</div><h2>${esc(g.title)}</h2><p>${g.blocks.length} blocks · Version ${esc(g.version)}</p><small>Last edited ${new Date(g.updated).toLocaleDateString()}</small><div class="btnrow"><button class="btn small" data-duplicate="${g.id}">Duplicate</button><button class="btn small" data-remove="${g.id}">Delete</button></div></div>`).join('')||'<div class="empty">No guides yet. Create one to get started.</div>';out.querySelectorAll('.guidecard').forEach(el=>el.onclick=()=>editGuide(el.dataset.g));out.querySelectorAll('[data-duplicate]').forEach(el=>el.onclick=async e=>{e.stopPropagation();const src=guides.find(x=>x.id===el.dataset.duplicate),copy=clone(src);copy.id=uid();copy.title+=' (Copy)';copy.updated=Date.now();await save(copy);guides=await allGuides();renderHome()});out.querySelectorAll('[data-remove]').forEach(el=>el.onclick=async e=>{e.stopPropagation();if(!confirm('Delete this guide from this browser?'))return;await removeGuide(el.dataset.remove);guides=await allGuides();renderHome()});$('#new').onclick=async()=>{const name=prompt('Guide title','Untitled Guide');if(name===null)return;const g=newGuide(name||'Untitled Guide');await save(g);guides=await allGuides();editGuide(g.id)};$('#import').onclick=()=>$('#fileImport').click();$('#fileImport').onchange=importGuide;$('#importPdf').onclick=()=>$('#pdfImport').click();$('#pdfImport').onchange=importPdf;$('#importSpl').onclick=()=>$('#splImport').click();$('#splImport').onchange=importSplCsv}
 function pdfImageRegions(page,ops){
  const O=pdfjsLib.OPS,stack=[];let matrix=[1,0,0,1,0,0],rects=[];
  const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
