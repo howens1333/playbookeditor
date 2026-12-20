@@ -2371,7 +2371,7 @@ function parseSplReport(csvText){
  const get=(...labels)=>{for(const label of labels){const value=summary[splHeader(label)];if(value!==undefined&&value!=='')return value}return ''};
  const number=v=>{const cleaned=String(v??'').trim().replace(/,/g,'').replace(/[^\d.+-]/g,'');if(!cleaned)return null;const n=Number(cleaned);return Number.isFinite(n)?n:null};
  const samples=[];
- for(const r of dataRows){const stamp=splDate(r[timestampCol]),reading=number(r[readingCol]);if(stamp&&reading!==null)samples.push({time:stamp,db:reading})}
+ for(const r of dataRows){if(summaryCol>=0&&String(r[summaryCol]??'').trim())continue;const stamp=splDate(r[timestampCol]),reading=number(r[readingCol]);if(stamp&&reading!==null)samples.push({time:stamp,db:reading})}
  if(!samples.length)throw Error('No valid SPL readings were found under the detected Timestamp and dB Reading columns. Check the date/time and numeric reading values.');
  samples.sort((a,b)=>a.time-b.time);
  const first=samples[0],last=samples[samples.length-1];
