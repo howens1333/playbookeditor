@@ -2306,7 +2306,7 @@ function parseSplCsv(text){
  const source=String(text??'').replace(/^\uFEFF/,'').replace(/\u0000/g,'').replace(/\r\n?/g,'\n');
  if(!source.trim())throw Error('The CSV file is empty.');
  // Detect the most likely delimiter from the first non-empty, unquoted header line.
- const first=source.split('\n').find(line=>line.trim())||'';
+ const first=source.split('\n').find(line=>line.trim()&&/[,;\\t]/.test(line))||source.split('\n').find(line=>line.trim())||'';
  const counts={',':0,';':0,'\t':0};let quoted=false;
  for(let i=0;i<first.length;i++){const ch=first[i];if(ch==='"'&&quoted&&first[i+1]==='"'){i++;continue}if(ch==='"'){quoted=!quoted;continue}if(!quoted&&Object.prototype.hasOwnProperty.call(counts,ch))counts[ch]++}
  const delimiter=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
