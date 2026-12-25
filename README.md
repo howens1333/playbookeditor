@@ -28,6 +28,14 @@ Open `index.html` in a browser, or publish the repository through GitHub Pages. 
 
 Guides are saved **only in the browser/device** you use. GitHub Pages hosts the app, not its saved data. Regularly export editable JSON backups. Clearing browser website data or using another device will not restore local guides automatically.
 
+## Sound reports
+
+**Sound report…** on the home page takes CSVs from Control or the older CM170 Meter app. One file makes a daily report; several make a comparison. Each report is its own guide.
+
+## Control
+
+Control has its own copy of this editor (`playbook.html` there), which keeps guides on its server. To move guides over: **Back up all** here, then **Import project** there. After changing `index.html` here, update that copy with `macos/scripts/update_playbook.py` in the Control repository.
+
 ## Security
 
 Avoid placing passwords, access tokens, or other credentials in published guide text. GitHub Pages is public for public repositories.
